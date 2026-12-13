@@ -257,6 +257,8 @@ body[data-view=game] .flo{display:none}
 
 .ab{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:clamp(14px,3vh,34px);padding:12px 16px;border:3px dashed #b9dba0;border-radius:16px;background:#f8fdf3;font-size:clamp(16px,1.6vw,22px)}
 .ab a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+.abmsg{flex-basis:100%;font-size:clamp(15px,1.4vw,20px);padding:8px 12px;border-radius:12px;background:#eaf7df;border:2px solid #9fd07a}
+.abmsg .abtxt{display:block;width:100%;margin-top:6px;font-size:14px}
 /* ===== Mitmach-Eingaben ===== */
 .in{font:inherit;font-weight:700;color:var(--blue);text-align:center;width:calc(var(--w,2) * .68em + .7em);min-width:1.4em;padding:0 .12em;margin:0 .05em;border:none;border-bottom:3px dashed #8fb479;border-radius:8px 8px 2px 2px;background:#f3f9ec;outline:none;line-height:1.15;vertical-align:baseline;caret-color:var(--blue);font-variant-numeric:tabular-nums}
 .in:focus{background:#fff6c9;border-bottom:3px solid #d6a516;box-shadow:0 0 0 3px rgba(246,196,58,.45)}
@@ -1069,7 +1071,7 @@ function showAb(tid){const t=TOPICS[tid],hf=heftOf(tid);cur={t:null,i:0};view('h
   say('Wie soll das Arbeitsblatt werden? Wählt aus und klickt dann auf „Mit Claude erstellen“.');side('');
   const sel=store.get('ab-'+tid,t.parts.map((_,i)=>i)),chosen=t.parts.filter((_,i)=>sel.includes(i));let niv=store.get('niv','mittel'),o=Object.assign({},AB_DEF,store.get('abopt',{}));o.wunsch='';o.uebung='';const b=board();
   const opt=(k,lbl)=>`<button class="chk ${o[k]?'on':''}" data-o="${k}"><span class="hk">${o[k]?'✓':''}</span>${lbl}</button>`;
-  const link=()=>'https://claude.ai/new?q='+encodeURIComponent(abPrompt(t,NIV[niv],chosen.map(p=>{const hs=[...new Set((p.slides||[]).map(i=>t.slides[i]).filter(x=>x&&x.h&&!['title','end','quiz','masse'].includes(x.type)).map(x=>x.h.replace(/<[^>]+>/g,'')))].filter(x=>x!==p.titel);return p.titel+(hs.length?' (Übungen in der App: '+hs.join(', ')+')':'')}),o));
+  const link=()=>(abPrompt(t,NIV[niv],chosen.map(p=>{const hs=[...new Set((p.slides||[]).map(i=>t.slides[i]).filter(x=>x&&x.h&&!['title','end','quiz','masse'].includes(x.type)).map(x=>x.h.replace(/<[^>]+>/g,'')))].filter(x=>x!==p.titel);return p.titel+(hs.length?' (Übungen in der App: '+hs.join(', ')+')':'')}),o));
   const draw=()=>{b.innerHTML=`<div class="phd"><button class="btn sm" data-go="u-${tid}">◀ Zurück</button><h2>Arbeitsblatt: ${nb(t.titel)}</h2></div>
     <div class="abform"><div class="abrow"><b>Inhalte</b><div class="chips">${chosen.map(p=>`<span class="chip sm">${p.icon||''} ${nb(p.titel)}</span>`).join('')}</div></div>
     <div class="abrow"><b>Niveau</b><div class="toggle">${['leicht','mittel','schwer'].map(x=>`<button data-n="${x}" class="${niv===x?'on':''}">${x}</button>`).join('')}</div></div>
@@ -1077,12 +1079,12 @@ function showAb(tid){const t=TOPICS[tid],hf=heftOf(tid);cur={t:null,i:0};view('h
     <div class="abrow"><b>Extras</b><div class="chips">${opt('knobel','Knobelaufgabe')}${opt('sach','Sachaufgabe')}${opt('abstreich','Abstreichlösungen')}${opt('loesung','Lösungsblatt extra')}${opt('flo',mask().n+' als Bild')}</div></div>
     <div class="abrow"><b>Welche Übungen?</b><textarea class="wunsch uebung" rows="3" placeholder="Beschreibt genauer, welche Arten von Übungen ihr am liebsten wollt, z. B. „2 Zahlenmauern, 1 Rätsel mit Stellenwerttafel, Fehler finden bei schriftlicher Subtraktion“. Leer lassen = wie die Übungen in den gewählten Kacheln."></textarea></div>
     <div class="abrow"><b>Sonstiges</b><input class="wunsch wsonst" type="text" placeholder="z. B. große Schrift, nur bis 1 000 …" value=""></div>
-    <div class="abrow"><span></span><a class="btn main" data-a="go" href="${link()}" target="_blank" rel="noopener">📝 Mit Claude erstellen</a></div></div>`;
-    bindGo(b);
+    <div class="abrow"><span></span><a class="btn main" data-a="go" href="${AB_CHAT}" target="_blank" rel="noopener">📝 Mit Claude erstellen</a></div><div class="abrow"><span></span><div class="abmsg" hidden></div></div></div>`;
+    bindGo(b);$('[data-a=go]',b).onclick=()=>abCopy(link(),$('.abmsg',b));
     $$('[data-n]',b).forEach(x=>x.onclick=()=>{niv=x.dataset.n;store.set('niv',niv);keep()});
     $$('[data-l]',b).forEach(x=>x.onclick=()=>{o.laenge=x.dataset.l;keep()});
     $$('[data-o]',b).forEach(x=>x.onclick=()=>{o[x.dataset.o]=!o[x.dataset.o];keep()});
-    const wi=$('.wsonst',b),ui=$('.uebung',b);wi.value=o.wunsch;ui.value=o.uebung;wi.oninput=()=>{o.wunsch=wi.value;$('[data-a=go]',b).href=link()};ui.oninput=()=>{o.uebung=ui.value;$('[data-a=go]',b).href=link()};
+    const wi=$('.wsonst',b),ui=$('.uebung',b);wi.value=o.wunsch;ui.value=o.uebung;wi.oninput=()=>{o.wunsch=wi.value};ui.oninput=()=>{o.uebung=ui.value};
     fit()};
   const keep=()=>{const s=Object.assign({},o);delete s.wunsch;delete s.uebung;store.set('abopt',s);draw()};
   draw()}
@@ -1132,7 +1134,14 @@ SL.cards=(s,b)=>{
   };draw();
 };
 const AB_DEF={laenge:'normal',knobel:true,abstreich:true,loesung:false,flo:true,sach:false,wunsch:''};
-const abPrompt=(...a)=>abPrompt0(...a).replace(/\u00ad|&shy;/g,"");
+const AB_CHAT='https://claude.ai/code/project/chan_01XEJcvDGeay7DF9RiqGw7Tu';
+const abPrompt=(...a)=>'Arbeitsblatt erstellen (bitte neuen Thread starten, Vorlagen aus Buch/Arbeitsheft/Förder-/Forderheft nutzen):\n\n'+abPrompt0(...a).replace(/\u00ad|&shy;/g,"");
+// Arbeitsblatt-Knopf: Anfrage sofort (synchron, noch vor dem Tabwechsel) in die Zwischenablage kopieren; den Projekt-Chat öffnet der Link selbst (target=_blank).
+function abCopy(text,box){const ok=()=>{box.innerHTML='<b>✓ Anfrage kopiert – im Chat einfügen</b> (Cmd/Strg + V)'};
+  const manual=()=>{box.innerHTML='<b>Kopieren hat nicht geklappt.</b> Bitte den Text markieren, kopieren und im Chat einfügen:<textarea class="abtxt" readonly rows="6"></textarea>';const ta=box.querySelector('textarea');ta.value=text;ta.focus();ta.select()};
+  const legacy=()=>{try{const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();const r=document.execCommand('copy');document.body.removeChild(ta);return r}catch(e){return false}};
+  box.hidden=false;
+  if(legacy())return ok();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(ok,manual)}else manual()}
 function abPrompt0(t,niveau,auswahl,o){o=Object.assign({},AB_DEF,o||{});const hf=heftOf(t.id);
   const inhalte=auswahl?auswahl.join('; '):[...new Set(t.slides.filter(x=>x.h&&!['title','end','quiz','masse'].includes(x.type)).map(x=>x.h.replace(/<[^>]+>/g,'')))].join('; ');
   const anz={kurz:'3 bis 4 Aufgaben (eine Seite, eher knapp)',normal:'5 bis 7 abwechslungsreiche Aufgaben',lang:'8 bis 10 Aufgaben (gerne zwei Seiten)'}[o.laenge];
@@ -1158,10 +1167,10 @@ ${w.join('\n')}
 Gib mir das Arbeitsblatt als druckbare Seite.`}
 const NIV={leicht:'leicht (Basis, zum Festigen)',mittel:'mittel (wie die Basisseiten im Buch)',schwer:'schwer (wie Training und Extra, mit Knobelaufgaben)'};
 SL.end=(s,b,t)=>{const hf=heftOf(t.id);let niv=store.get('niv','mittel');
-  const draw=()=>{const url='https://claude.ai/new?q='+encodeURIComponent(abPrompt(t,NIV[niv]));
+  const draw=()=>{
   b.innerHTML=`<div class="endsl"><div class="book"><b>MiniMax 4</b><span>Seite<br>${s.seite||t.seiten}</span></div><div><h1>Jetzt seid ihr dran!</h1><p class="sub">${s.auftrag||'Schlagt das Buch auf und rechnet in eurem Heft.'}</p>${t.game?`<p class="sub" style="margin-top:14px">Zum Abschluss wartet ein Spiel. 🎲</p>`:''}
-  <div class="ab"><b>Arbeitsblatt zu diesem Thema</b><div class="toggle">${['leicht','mittel','schwer'].map(n=>`<button data-n="${n}" class="${niv===n?'on':''}">${n}</button>`).join('')}</div><a class="btn main" href="${url}" target="_blank" rel="noopener">📝 Mit Claude erstellen</a></div></div></div>`;
-  $$('[data-n]',b).forEach(x=>x.onclick=()=>{niv=x.dataset.n;store.set('niv',niv);draw()});fit()};draw()};
+  <div class="ab"><b>Arbeitsblatt zu diesem Thema</b><div class="toggle">${['leicht','mittel','schwer'].map(n=>`<button data-n="${n}" class="${niv===n?'on':''}">${n}</button>`).join('')}</div><a class="btn main" data-a="go" href="${AB_CHAT}" target="_blank" rel="noopener">📝 Mit Claude erstellen</a><div class="abmsg" hidden></div></div></div></div>`;
+  $('[data-a=go]',b).onclick=()=>abCopy(abPrompt(t,NIV[niv]),$('.abmsg',b));$$('[data-n]',b).forEach(x=>x.onclick=()=>{niv=x.dataset.n;store.set('niv',niv);draw()});fit()};draw()};
 
 // ----- Quiz -----
 SL.quiz=(s,b,t)=>{
