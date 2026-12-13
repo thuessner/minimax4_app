@@ -402,6 +402,22 @@ textarea.wunsch{resize:vertical;line-height:1.35;font-size:.8em}
 .duo svg.sea{transform:scale(1.35);transform-origin:50% 70%;margin-right:6px}
 .tb[hidden]{display:none}#back{max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* F – R – A (FRA/satzIn/rechIn in engine2.js) */
+.fra{display:flex;flex-direction:column;gap:.3em;width:100%}
+.fra-k{display:inline-block;min-width:1.5em;color:var(--leaf2)}
+.satz{display:flex;flex-direction:column;gap:.15em;width:100%}
+.satz-l{display:flex;align-items:center;gap:.35em;width:100%}
+.satz-in{flex:1;min-width:6em;font:inherit;font-size:.95em;padding:.12em .4em;border:none;border-bottom:3px dashed #8fb479;border-radius:8px 8px 2px 2px;background:#f3f9ee;color:var(--blue)}
+.satz-in:focus{outline:3px solid #9fc0ee;background:#fff}
+.satz-in.ok{background:#dcf3cb;border-bottom:3px solid var(--leaf);color:#1f6a2a;font-weight:700}
+.satz-in.no{background:#fde3df;border-bottom-color:var(--red);animation:shake .3s}
+.satz-l .btn{flex:none;min-width:2.2em}
+.satz.done .satz-ok{visibility:hidden}
+.satz-m{font-size:.8em;color:#4d6b3c;padding-left:1.9em}
+.satz-ta{resize:none;overflow:hidden;line-height:1.3;white-space:pre-wrap;word-wrap:break-word;align-self:stretch;min-height:2.7em}
+.satz-l:has(.satz-ta){align-items:flex-start}
+.satz-l:has(.satz-ta) .fra-k{padding-top:.15em}
+
 /* Addition und Subtraktion bis 100 000 (t_a6_as100000.js) */
 .as100000-task{font-size:clamp(26px,min(3.2vw,6vh),56px);font-weight:700;text-align:center;margin:4px 0 0}
 .as100000-rsw{margin:clamp(2px,1vh,12px) 0}
@@ -714,6 +730,21 @@ button.sach-st{font:inherit;font-size:clamp(16px,min(1.7vw,3.1vh),28px)}
 .sach-rest span{white-space:nowrap;font-weight:700}
 .sach-gq{font-size:clamp(20px,min(2.3vw,4.2vh),38px);line-height:1.35}
 .sach-daumen .gbtn{font-size:clamp(24px,min(2.8vw,5vh),46px)}
+/* Buch S. 53 Texte */
+.sbuch{display:flex;flex-direction:column;gap:clamp(8px,1.6vh,18px);margin:auto 0}
+.sbuch-row{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(10px,1.6vw,26px);align-items:center}
+.sbuch-text{background:#fffdf5;border:3px solid #e2c25a;border-radius:16px;padding:.4em .8em;font-size:clamp(14px,min(1.4vw,2.55vh),24px);line-height:1.4}
+.sbuch.one .sbuch-text{font-size:clamp(17px,min(1.8vw,3.3vh),30px)}
+.sbuch-text .hd{display:flex;align-items:center;gap:.4em;color:#8a6410;font-size:1.05em}
+.sbuch-text .ic{font-size:1.3em;line-height:1}
+.sbuch-text p{margin:.2em 0 0}
+.sbuch-qs{display:flex;flex-direction:column;gap:clamp(6px,1.2vh,14px)}
+.sbuch-q{border:3px solid #b9dba0;border-radius:16px;background:#fff;padding:.4em .7em;font-size:clamp(16px,min(1.65vw,3vh),28px);display:flex;flex-direction:column;align-items:flex-start;gap:.35em}
+.sbuch.one .sbuch-q{font-size:clamp(18px,min(1.9vw,3.5vh),32px)}
+.sbuch-q p{margin:0}
+.sbuch-q.done{border-color:var(--leaf);background:#f8fdf3}
+.sbuch-a{background:#eef7e4;border-left:5px solid var(--leaf);border-radius:10px;padding:.25em .7em;animation:pop .35s ease-out}
+.sbuch-src{background:var(--leaf);color:#fff;font-weight:700;border-radius:8px;padding:.05em .5em;font-size:.9em}
 
 /* Vom Zahlenstrahl zum Rechenstrich bis 10 000 (t_a2_strahl1.js) */
 .strahl1-svg{width:100%;height:auto;display:block;max-height:34vh}
@@ -1430,7 +1461,7 @@ function boot(){
 const norm=v=>String(v).replace(/[\s  .]/g,'').toLowerCase();
 function inp(a,extra=''){a=String(a);return `<input class="in" inputmode="none" autocomplete="off" spellcheck="false" data-a="${a}" style="--w:${Math.max(1,norm(a).length)}" ${extra}>`}
 const fillIn=h=>String(h).replace(/\{\{(.*?)\}\}/g,(_,a)=>inp(a));
-const hasIn=h=>/\{\{|class="in"/.test(String(h));
+const hasIn=h=>/\{\{|class="in"|class="satz"/.test(String(h));
 let activeIn=null;
 function checkIn(el){const v=norm(el.value);el.classList.remove('ok','no');if(!v||el.dataset.a===undefined)return null;const ok=v===norm(el.dataset.a);void el.offsetWidth;el.classList.add(ok?'ok':'no');return ok}
 function autoCheck(el){if(el.dataset.a===undefined)return;const v=norm(el.value),a=norm(el.dataset.a);el.classList.remove('ok','no');if(!v)return;
@@ -1439,7 +1470,7 @@ const isOpen=x=>x.dataset.a!==undefined&&x.dataset.a!==''&&!x.hidden&&!x.classLi
 function nextIn(el){const all=$$('#board input.in').filter(x=>x.dataset.a!==undefined&&x.dataset.a!==''&&!x.hidden);
   const key=x=>x.dataset.ord!==undefined?+x.dataset.ord:all.indexOf(x)+1000;all.sort((p,q)=>key(p)-key(q));
   const i=all.indexOf(el);const n=all.slice(i+1).concat(all.slice(0,i)).find(isOpen);if(n)n.focus();else el.blur()}
-function solveAll(root){$$('input.in',root).forEach(el=>{if(el.dataset.a!==undefined){el.value=el.dataset.a;checkIn(el)}})}
+function solveAll(root){$$('input.in',root).forEach(el=>{if(el.dataset.a!==undefined){el.value=el.dataset.a;checkIn(el)}});$$('.satz',root).forEach(x=>satzZeig(x))}
 function firstOpen(root){return $$('input.in',root||board()).find(isOpen)}
 document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input.in'))activeIn=e.target});
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('input.in'))autoCheck(e.target)});
@@ -1451,6 +1482,44 @@ function buildPad(){const p=$('#pad');p.innerHTML=['7','8','9','4','5','6','1','
 function updatePad(){const has=!!$('#board input.in');$('#pad').hidden=!has}
 function onR(b,fn){if(b._r)b.removeEventListener('richtig',b._r);b._r=fn;b.addEventListener('richtig',fn)}
 const tipBtn='<button class="btn sm" data-a="tipp">💡 Tipp</button>';
+
+// ----- Sachaufgaben nach F – R – A: Rechnung und Antwortsatz selbst schreiben (Prüfung ohne KI) -----
+// FRA(frage, rech, ant) liefert [Frage, Antwortteil] für Folien vom Typ fragen.
+//   rech = {e: Ergebnis, m: 'Musterrechnung', u: 1 wenn Überschlag (±10 % reicht)} oder null (ohne R-Zeile)
+//   ant  = {m: 'Mustersatz', z: [Zahlen, die im Satz stehen müssen], w: ['Stichwort|Alternative', …] (RegExp-Text)}
+const escA=t=>String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function rechIn(r){return `<span class="satz" data-typ="r" data-e="${r.e}" data-u="${r.u?1:''}" data-m="${escA(r.m)}"><span class="satz-l"><b class="fra-k">R:</b><input class="satz-in" autocomplete="off" spellcheck="false" placeholder="Rechnung …"><button class="btn sm satz-ok">✓</button></span><span class="satz-m" hidden></span></span>`}
+function satzIn(a){return `<span class="satz" data-typ="a" data-m="${escA(a.m)}" data-z="${(a.z||[]).map(x=>String(x).replace(/\D/g,'')).join(';')}" data-w="${escA((a.w||[]).join(';;'))}"><span class="satz-l"><b class="fra-k">A:</b><textarea class="satz-in satz-ta" rows="2" autocomplete="off" spellcheck="false" placeholder="Antwortsatz …"></textarea><button class="btn sm satz-ok">✓</button></span><span class="satz-m" hidden></span></span>`}
+function FRA(f,r,a){return [`<b class="fra-k">F:</b> ${f}`,`<span class="fra">${r?rechIn(r):''}${satzIn(a)}</span>`]}
+const satzNorm=t=>t.replace(/(\d)[\s.   ](?=\d{3}(\D|$))/g,'$1');
+function rechWert(t){const s=t.replace(/^\s*Ü\s*:?/i,'').replace(/[−–—]/g,'-').replace(/[·×*]/g,'*').replace(/(\d\s*)x(?=\s*\d)/gi,'$1*').replace(/[:÷]/g,'/').replace(/,/g,'.').replace(/[a-zäöüß€]/gi,' ');
+  if(!/^[\d+\-*/().\s=≈]+$/.test(s))return null;const parts=s.split(/[=≈]/).map(x=>x.trim()).filter(Boolean);
+  try{const v=parts.map(p=>{if(!/^[\d+\-*/().\s]+$/.test(p))throw 0;return Function('return ('+p+')')()});return {v,op:/\d\s*[+\-*/]\s*\(?\d/.test(parts[0])}}catch(e){return null}}
+function satzCheck(x){const inp=$('.satz-in',x),t=inp.value.trim();
+  if(x.dataset.typ==='r'){if(!t)return 'Schreibt zuerst die Rechnung auf.';const w=rechWert(satzNorm(t));
+    if(!w)return 'Schreibt die Rechnung mit Zahlen und Rechenzeichen, zum Beispiel 24 − 14 = 10.';
+    if(!w.op)return 'Schreibt die ganze Rechnung auf, nicht nur das Ergebnis.';
+    const e=+x.dataset.e,ok=v=>x.dataset.u?Math.abs(v-e)<=Math.max(1,e*.1):Math.abs(v-e)<1e-9;
+    if(!ok(w.v[0]))return 'Diese Rechnung passt noch nicht zur Frage. Welche Zahlen braucht ihr? Wird es mehr oder weniger?';
+    if(w.v.length<2)return 'Schreibt auch das Ergebnis dazu: = …';
+    if(w.v.slice(1).some(v=>!ok(v)))return 'Die Rechnung passt, aber das Ergebnis stimmt noch nicht. Rechnet nach!';
+    return ''}
+  const lo=satzNorm(t).toLowerCase(),nums=(satzNorm(t).match(/\d+/g)||[]),z=(x.dataset.z||'').split(';').filter(Boolean),w=(x.dataset.w||'').split(';;').filter(Boolean);
+  if(t.split(/\s+/).filter(Boolean).length<3)return 'Schreibt einen ganzen Satz, nicht nur die Zahl.';
+  if(z.find(n=>!nums.includes(n)))return nums.length?'Die Zahl im Antwortsatz stimmt noch nicht. Schaut auf eure Rechnung!':'Im Antwortsatz fehlt noch das Ergebnis.';
+  const mw=w.find(g=>!new RegExp(g,'i').test(lo));if(mw)return 'Schreibt genau dazu, worum es geht. Schaut noch einmal in die Frage: Welches Wort gehört in den Satz?';
+  if(!/^[A-ZÄÖÜ0-9]/.test(t))return 'Ein Satz beginnt mit einem großen Buchstaben.';
+  if(!/[.!]$/.test(t))return 'Am Ende des Satzes fehlt noch der Punkt.';
+  return ''}
+function satzGrow(t){if(t&&t.tagName==='TEXTAREA'){t.style.height='auto';t.style.height=t.scrollHeight+'px'}}
+function satzZeig(x,eigen){const inp=$('.satz-in',x);if(!eigen)inp.value=x.dataset.m;satzGrow(inp);inp.classList.remove('no');inp.classList.add('ok');x.classList.add('done');
+  const m=$('.satz-m',x);if(eigen&&x.dataset.typ==='a'&&inp.value.trim()!==x.dataset.m){m.hidden=false;m.textContent='So geht es auch: '+x.dataset.m}if(typeof fit==='function')fit()}
+function satzPruef(x){const inp=$('.satz-in',x),f=satzCheck(x);inp.classList.remove('ok','no');void inp.offsetWidth;
+  if(f){inp.classList.add('no');say(f);return}satzZeig(x,1);const n=$$('.satz-in',x.closest('.fra')||x).find(i=>!i.classList.contains('ok'));
+  say(x.dataset.typ==='r'?'Die Rechnung stimmt! 🎉 Jetzt den Antwortsatz.':'Super Antwortsatz! 🎉');if(n)n.focus();x.dispatchEvent(new CustomEvent('richtig',{bubbles:true}))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.satz-ok');if(b)satzPruef(b.closest('.satz'))});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('.satz-in')){e.preventDefault();satzPruef(e.target.closest('.satz'))}});
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.satz-ta')){satzGrow(e.target);if(typeof fit==='function')fit()}});
 
 SL.fragen=(s,b)=>{
   const draw=()=>{const c=s.gen?s.gen():s;
@@ -2336,7 +2405,7 @@ topic({id:'a-as1mio',titel:'Addition und Subtraktion bis 1 000 000',seiten:'47�
    gen:()=>{const H=R(22,30)*1000;let f;do{f=R(8100,9800)}while(f%100===50||f%100===0);const fr=rH(f);
     return {scene:`<div class="tafel" style="font-size:.75em;font-weight:400">Mini und Max besuchen Flos Familie in Südamerika.<br>Mit dem Schiff sind es hin und zurück etwa <b>${F(H)} km</b>.<br>Der Flug ist in eine Richtung <b>${F(f)} km</b> lang.</div>`+talk([['flo','Bei mir zu Hause ist es schön warm!'],['max','Wie viele Kilometer sparen wir mit dem Flugzeug?']]),
      qs:[['Rundet die Flugstrecke auf Hunderter.',`${F(f)} km ≈ {{${F(fr)}}} km`],['Wie weit ist der Flug hin und zurück?',`{{${F(2*fr)}}} km`],
-      ['Wie viele Kilometer sind das weniger als mit dem Schiff?',`${F(H)} km − {{${F(2*fr)}}} km = {{${F(H-2*fr)}}} km`]]}}},
+      FRA('Wie viele Kilometer sind das weniger als mit dem Schiff?',{e:H-2*fr,m:`${F(H)} − ${F(2*fr)} = ${F(H-2*fr)}`},{m:`Mit dem Flugzeug sind es ${F(H-2*fr)} km weniger als mit dem Schiff.`,z:[H-2*fr],w:['km|kilometer']})]}}},
   // 15–18 Training und Extra
   {type:'a-as1mio_tab',op:'+',toggle:1,hard:1,h:'Training: Tabellen',say:'Training! Auch 9 995 und 4 999 kommen vor. Rechnet geschickt.'},
   {type:'a-as1mio_taschen',h:'Blaue und rote Plättchen',say:'Wie heißt die blaue Zahl, wie die rote? Und wie heißt die Summe? Rechnet im Kopf!'},
@@ -2377,26 +2446,27 @@ const aussage=(typ)=>{for(;;){const t=typ||R(1,3),st=stadien(1)[0],ok=Math.rando
     ue:`Ü: {{${F(rT(C))}}} : 2 = {{${F(u)}}}`,ueT:`${F(rT(C))} : 2 = ${F(u)}`,u,claim,exact:`${F(C)} : 2 = ${F(v)}`}}};
 
 // ---------- Rekord-Texte (ausgedacht) ----------
+// Rechenfragen im F–R–A-Schema (FRA in engine2.js): Rechnung und Antwortsatz schreiben die Kinder selbst, die App prüft.
 const TEXTE={
  mini:()=>{const S=P([20,30]),q=R(3,6),Nr=q*S,N=Nr+P([-4,-3,-2,-1,1,2,3,4]),M=N-R(12,40);
   return {fig:'mini',titel:'Minis Hüpf-Rekord',text:`Beim Teichfest hat Mini einen Rekord aufgestellt: In ${S} Sekunden hüpfte er ${N}-mal über einen Seerosenstiel. Max schaffte in derselben Zeit ${M} Sprünge. So oft hintereinander ist Mini noch nie gehüpft.`,
    lese:[['Wie oft hüpfte Mini?',`{{${N}}}-mal`],['Wie viele Sprünge schaffte Max?',`{{${M}}} Sprünge`]],
-   rechne:[['Wie viele Sprünge schaffte Mini mehr als Max?',`${N} − ${M} = {{${N-M}}}`],['Wie oft hüpfte Mini ungefähr in einer Sekunde?',`Ü: {{${Nr}}} : ${S} = {{${q}}}`]],
+   rechne:[FRA('Wie viele Sprünge schaffte Mini mehr als Max?',{e:N-M,m:`${N} − ${M} = ${N-M}`},{m:`Mini schaffte ${N-M} Sprünge mehr als Max.`,z:[N-M],w:['sprün|sprung','mehr']}),FRA('Wie oft hüpfte Mini ungefähr in einer Sekunde?',{e:q,u:1,m:`Ü: ${Nr} : ${S} = ${q}`},{m:`Mini hüpfte ungefähr ${q}-mal in einer Sekunde.`,z:[q],w:['sekunde','mal|hüpf|sprün|sprung']})],
    bsp:`Wie viele Sprünge schafften Mini und Max zusammen? ${N} + ${M} = ${N+M}`}},
  flo:()=>{const h=R(14,20);
   return {fig:'flo',titel:'Flos Schlaf-Rekord',text:`Flo ist ein echter Schlaf-Meister. Jeden Tag schläft Flo ${h} Stunden lang. Ein Tag hat 24 Stunden. In der restlichen Zeit frisst Flo Blätter oder hängt gemütlich am Ast.`,
    lese:[['Wie viele Stunden schläft Flo an einem Tag?',`{{${h}}} Stunden`],['Wie viele Stunden hat ein Tag?',`{{24}} Stunden`]],
-   rechne:[['Wie viele Stunden ist Flo an einem Tag wach?',`24 − ${h} = {{${24-h}}}`],['Wie viele Stunden schläft Flo in einer Woche?',`7 · ${h} = {{${7*h}}}`]],
+   rechne:[FRA('Wie viele Stunden ist Flo an einem Tag wach?',{e:24-h,m:`24 − ${h} = ${24-h}`},{m:`Flo ist an einem Tag ${24-h} Stunden wach.`,z:[24-h],w:['stunde','wach']}),FRA('Wie viele Stunden schläft Flo in einer Woche?',{e:7*h,m:`7 · ${h} = ${7*h}`},{m:`Flo schläft in einer Woche ${7*h} Stunden.`,z:[7*h],w:['stunde','woche']})],
    bsp:`Wie viele Stunden schläft Flo in 10 Tagen? 10 · ${h} = ${10*h}`}},
  max:()=>{const T=R(3,6),v=R(6,12),K=T*v;
   return {fig:'max',titel:'Max beim Hundelauf',text:`Max hat beim großen Hundelauf mitgemacht. Er lief ${K} km weit und war dabei ${T} Stunden unterwegs. In jeder Stunde lief er gleich weit. Am Ziel bekam Max einen Knochen als Preis.`,
    lese:[['Wie weit lief Max?',`{{${K}}} km`],['Wie viele Stunden war Max unterwegs?',`{{${T}}} Stunden`]],
-   rechne:[['Wie weit lief Max in einer Stunde?',`${K} : ${T} = {{${v}}} km`],['Wie viele Meter lief Max insgesamt?',`${K} km = {{${F(K*1000)}}} m`]],
+   rechne:[FRA('Wie weit lief Max in einer Stunde?',{e:v,m:`${K} : ${T} = ${v}`},{m:`Max lief in einer Stunde ${v} km.`,z:[v],w:['km|kilometer','stunde']}),FRA('Wie viele Meter lief Max insgesamt?',{e:K*1000,m:`${K} · 1 000 = ${F(K*1000)}`},{m:`Max lief insgesamt ${F(K*1000)} m.`,z:[K*1000],w:['\\d\\s*m\\b|meter']})],
    bsp:`Wie weit wäre Max in ${T+1} Stunden gelaufen? ${T+1} · ${v} = ${(T+1)*v} km`}},
  kette:()=>{const N=R(20,60)*100,L=N/20,K=R(1,3);
   return {fig:'mini',titel:'Die längste Papierkette',text:`Die Klasse 4b hat beim Schulfest eine Kette aus ${F(N)} Papierstreifen gebastelt. Jeder Streifen ist 5 cm lang. Die Kette war ${L} m lang. Die Kette der Nachbarschule ist sogar ${K} km lang.`,
    lese:[['Wie viele Papierstreifen hat die Klasse 4b verwendet?',`{{${F(N)}}}`],['Wie lang war die Kette der Klasse 4b?',`{{${L}}} m`]],
-   rechne:[[`Wie viele Meter sind ${K} km?`,`${K} km = {{${F(K*1000)}}} m`],['Wie viele Meter ist die Kette der Nachbarschule länger?',`${F(K*1000)} m − ${L} m = {{${F(K*1000-L)}}} m`]],
+   rechne:[FRA(`Wie viele Meter sind ${K} km?`,{e:K*1000,m:`${K} · 1 000 = ${F(K*1000)}`},{m:`${K} km sind ${F(K*1000)} m.`,z:[K*1000],w:['\\d\\s*m\\b|meter']}),FRA('Wie viele Meter ist die Kette der Nachbarschule länger?',{e:K*1000-L,m:`${F(K*1000)} − ${L} = ${F(K*1000-L)}`},{m:`Die Kette der Nachbarschule ist ${F(K*1000-L)} m länger.`,z:[K*1000-L],w:['länger','\\d\\s*m\\b|meter']})],
    bsp:`Wie viele Streifen bräuchte die Klasse für eine doppelt so lange Kette? 2 · ${F(N)} = ${F(2*N)}`}}};
 const textCard=x=>`<div class="sach-text"><div class="hd">${AV[x.fig]}<b>${x.titel}</b></div><p>${x.text}</p></div>`;
 
@@ -2543,14 +2613,33 @@ GAME['a-sach_daumen']=(g,t,b)=>{const goal=5;let pts=[0,0],team=0,x,phase;
     const w=$('[data-a=w]',b);if(w)w.onclick=neu;fit()};
   neu()};
 
+// ---------- Buch S. 53: Informationstexte, Fragen aus S. 54 Nr. 1 (wörtlich) ----------
+const BUCH={
+ lauf:{ic:'🏃',titel:'Der längste Lauf',text:'Der längste jemals ausgetragene Laufwettbewerb führte über unglaubliche 5850&nbsp;km. Diese Distanz hatten die knapp 100 Starter des Laufes von New York nach Los Angeles im Jahr 1929 zu bewältigen. Der Sieger war Johnny Salo. Er benötigte für diese Strecke knapp 528 Stunden. Sein Vorsprung vor dem Zweitplatzierten betrug keine 3 Minuten. Es erreichten immerhin 31 Läufer das Ziel.',
+  q:[['a','Wie lang war die Strecke des längsten Laufwettbewerbs?',{m:'Die Strecke war 5850 km lang.',z:[5850],w:['km|kilometer']}]]},
+ chloe:{ic:'⚽',titel:'Chloe Hegland',text:'Die 10-jährige Chloe Hegland stellte im Dezember 2008 den Rekord für die meisten Ballberührungen auf. Binnen 30 Sekunden tippte sie den Fußball 163-mal an.',
+  q:[['b','Wie oft hat Chloe Hegland bei ihrem Weltrekord den Ball angetippt?',{m:'Sie hat den Ball 163-mal angetippt.',z:[163],w:['mal|angetippt|berühr']}]]},
+ wm:{ic:'🟨🟥',titel:'Fußball-WM 2006',text:'Bei der Fußball-Weltmeisterschaft (WM) 2006 in Deutschland gab es das WM-Spiel mit den meisten Karten. Im Achtelfinale spielte Portugal gegen die Niederlande. Der Schiedsrichter Iwanow verteilte 2 rote und 7 gelbe Karten an Spieler aus Portugal und 2 rote und 5 gelbe Karten an Spieler aus den Niederlanden. Das Spiel gewann Portugal mit 1&#8202;:&#8202;0.',
+  q:[['c','Bei welcher Fußball-WM wurden die meisten Karten verteilt?',{m:'Bei der WM 2006 in Deutschland wurden die meisten Karten verteilt.',z:[2006],w:['wm|weltmeister']}]]},
+ eric:{ic:'🏊',titel:'Éric Moussambani',text:'Éric Moussambani hat Olympia-Geschichte geschrieben. Er nahm an der Olympiade in Sydney im Jahre 2000 in der Disziplin Schwimmen teil. Im Vorlauf über 100-m-Freistil war er allein im Becken, da seine 2 Mitstreiter wegen Fehlstarts disqualifiziert wurden. Nur 8 Monate zuvor hatte er schwimmen gelernt und war zuvor noch nie in einem 50-m-Becken geschwommen. Mit etwas über 1&nbsp;min 52&nbsp;s blieb er 64 Sekunden hinter dem Weltrekord – schwamm aber persönliche Bestzeit.',
+  q:[['d','Wie viele Meter ist Éric Moussambani im Vorlauf geschwommen?',{m:'Er ist im Vorlauf 100 m geschwommen.',z:[100],w:['\\d\\s*m\\b|meter']}]]},
+ dirk:{ic:'🏀',titel:'Dirk Nowitzki',text:'Der ehemalige deutsche Basketball-Superstar Dirk Nowitzki war einer der erfolgreichsten Korbjäger in der nordamerikanischen Basketballliga (NBA). Dirk Nowitzki absolvierte über 1500 Spiele und erzielte dabei mehr als 31&#8239;000 Punkte. Damit gehört er zu den 6 besten Profispielern in der NBA.',
+  q:[['e','Wie viele Punkte hat Dirk Nowitzki in der nordamerikanischen Basketballliga erzielt?',{m:'Er hat mehr als 31 000 Punkte erzielt.',z:[31000],w:['punkt']}]]}};
+SL['a-sach_buch']=(s,b)=>{
+  const xs=s.texte.map(k=>BUCH[k]);
+  b.innerHTML=`<h2>${s.h}</h2><div class="sbuch ${xs.length<2?'one':''}">${xs.map(x=>`<div class="sbuch-row"><div class="sbuch-text"><div class="hd"><span class="ic">${x.ic}</span><b>${x.titel}</b></div><p>${x.text}</p></div>
+   <div class="sbuch-qs">${x.q.map(([l,q,a])=>`<div class="sbuch-q"><div class="sbuch-src">S. 54, Nr. 1 ${l})</div><p><b class="fra-k">F:</b> ${q}</p>${satzIn(a)}<button class="btn sm sbuch-btn">👀 Lösung</button></div>`).join('')}</div></div>`).join('')}</div>`;
+  $$('.sbuch-q',b).forEach(q=>{const bt=$('.sbuch-btn',q);bt.onclick=()=>{bt.hidden=true;solveAll(q);q.classList.add('done');fit()}});
+  fit()};
+
 // ---------- Thema ----------
 topic({id:'a-sach',titel:'Sachrechnen',seiten:'52–54',
  parts:[
   {icon:'🏟️',titel:'Informationen nutzen',sub:'Stadien vergleichen',slides:[1,2],masse:mInfo,quiz:qInfo,spiel:'blitz',mcols:1,n:6},
   {icon:'🤔',titel:'Stimmt das?',sub:'überschlagen',slides:[3,4],masse:mUeb,quiz:qUeb,spiel:'tauziehen',mcols:1,n:6},
-  {icon:'📰',titel:'Informationen aus Texten',sub:'Rekorde',slides:[5,6],masse:mText,quiz:qText,spiel:'blitz',mcols:1,n:6},
-  {icon:'🧭',titel:'Welcher Lösungsweg passt?',sub:'je mehr, desto …',slides:[7,8],masse:mWeg,quiz:()=>Math.random()<.6?qWeg():qDesto(),spiel:'tauziehen',mcols:1,n:6}],
- wdh:[9,10,11,12,13],
+  {icon:'📰',titel:'Informationen aus Texten',sub:'Rekorde (Buch S. 53)',slides:[5,6,7,8],masse:mText,quiz:qText,spiel:'blitz',mcols:1,n:6},
+  {icon:'🧭',titel:'Welcher Lösungsweg passt?',sub:'je mehr, desto …',slides:[9,10],masse:mWeg,quiz:()=>Math.random()<.6?qWeg():qDesto(),spiel:'tauziehen',mcols:1,n:6}],
+ wdh:[11,12,13,14,15],
  slides:[
   {type:'title',sub:'Informationen nutzen, überschlagen und Sachaufgaben lösen',say:'Heute sind wir Rechen-Detektive! Wir suchen Informationen und lösen Sachaufgaben. Ganz in Ruhe.'},
   // 1–2 Informationen nutzen
@@ -2559,7 +2648,7 @@ topic({id:'a-sach',titel:'Sachrechnen',seiten:'52–54',
     const [a,c]=SH(st).slice(0,2).sort((x,y)=>y.c-x.c),d=a.c-c.c;
     return {scene:`<div class="sach-sts">${st.map(x=>stCard(x)).join('')}</div>`,
      qs:[['In welcher Stadt hat das Stadion die meisten Plätze?',`${so[0].s} (${so[0].n})`],[`In welchen Städten hat das Stadion mehr als ${F(T)} Plätze?`,ov.map(x=>x.s).join(', ')],
-      [`Wie viele Plätze hat das ${a.n} mehr als das ${c.n}?`,`${F(a.c)} − ${F(c.c)} = {{${F(d)}}}<br>Antwort: Es hat {{${F(d)}}} Plätze mehr.`]]}}}},
+      FRA(`Wie viele Plätze hat das ${a.n} mehr als das ${c.n}?`,{e:d,m:`${F(a.c)} − ${F(c.c)} = ${F(d)}`},{m:`Das ${a.n} hat ${F(d)} Plätze mehr.`,z:[d],w:['pl[aä]tz','mehr']})]}}}},
   {type:'a-sach_tipp',h:'Stadien antippen',say:'Lest die Frage. Tippt dann die passenden Stadien an und drückt auf „Prüfen“.'},
   // 3–4 Überschlagen
   {type:'fragen',h:'Stimmt das? Erst überschlagen!',say:'Beim Überschlag runden wir die Zahlen und rechnen ungefähr. So sehen wir schnell, ob eine Zahl stimmen kann.',
@@ -2568,17 +2657,19 @@ topic({id:'a-sach',titel:'Sachrechnen',seiten:'52–54',
      qs:[['Rundet auf Tausender und überschlagt.',x.ue],['Stimmt die Aussage?',x.ok?`Ja, der Überschlag ${x.ueT} passt. Ob es ganz genau stimmt, zeigt nur die genaue Rechnung.`:`Nein! Der Überschlag zeigt: ungefähr ${F(x.u)}, nicht ${F(x.claim)}.`],
       ['Rechnet jetzt genau.',x.exact.replace(/= (.*)$/,'= {{$1}}')]]}}},
   {type:'a-sach_stimmt',h:'Stimmt das? Daumen hoch oder runter',say:'Überschlagt jede Aussage. Stimmt sie ungefähr? Dann Daumen hoch!'},
-  // 5–6 Texte
-  {type:'fragen',h:'Informationen aus Texten',say:'Lest den Text genau. Die Antworten auf die ersten Fragen stehen direkt im Text.',
-   gen:()=>{const x=TEXTE[P(['mini','flo','max'])]();return {scene:textCard(x),qs:x.lese.concat([x.rechne[0]])}}},
-  {type:'fragen',h:'Mit den Informationen rechnen',say:'Jetzt rechnen wir mit den Informationen aus dem Text. Notiert immer Lösungsweg und Antwort.',
-   gen:()=>{const x=TEXTE[P(['mini','flo','max'])]();return {scene:textCard(x),qs:x.rechne.concat([['Erfindet eine eigene Frage zum Text.',`Zum Beispiel: ${x.bsp}`]])}}},
-  // 7–8 Lösungsweg
+  // 5 eigener Text (Neues Beispiel wechselt: Infos suchen / mit Infos rechnen), 6–8 Buch S. 53 mit Fragen S. 54 Nr. 1
+  {type:'fragen',h:'Informationen aus Texten',say:'Lest den Text genau. Bei den Rechenfragen schreibt ihr bei R die Rechnung und bei A den Antwortsatz selbst. Mit ✓ prüft ihr.',
+   gen:(()=>{let k=0;return ()=>{const x=TEXTE[P(['mini','flo','max'])](),r=(k++)%2===1;
+    return r?{scene:textCard(x),qs:x.rechne.concat([['Erfindet eine eigene Frage zum Text.',`Zum Beispiel: ${x.bsp}`]])}:{scene:textCard(x),qs:x.lese.concat([x.rechne[0]])}}})()},
+  {type:'a-sach_buch',h:'Buch S. 53/54, Nr. 1: Rekorde (1)',texte:['lauf','chloe'],say:'Lest die Texte von Seite 53 genau. Die Antworten stehen direkt im Text. Antwortet im ganzen Satz!'},
+  {type:'a-sach_buch',h:'Buch S. 53/54, Nr. 1: Rekorde (2)',texte:['wm','eric'],say:'Sucht die Antwort im Text. Welche Zahl oder welches Wort passt zur Frage?'},
+  {type:'a-sach_buch',h:'Buch S. 53/54, Nr. 1: Rekorde (3)',texte:['dirk'],say:'Achtung: Im Text stehen zwei große Zahlen. Welche passt zur Frage?'},
+  // 9–10 Lösungsweg
   {type:'a-sach_wahl',h:'Welcher Lösungsweg ist richtig?',pool:'weg',fig:'mini',say:'Überlegt zuerst: Wird das Ergebnis größer oder kleiner? Wird etwas aufgeteilt oder abgezogen?'},
   {type:'a-sach_wahl',h:'Je mehr, desto …',pool:'desto',fig:'max',say:'Stellt euch die Situation genau vor. Was verändert sich, wenn es doppelt so viel ist?'},
-  // 9–13 Training S. 55 und Extra S. 56
+  // 11–15 Training S. 55 und Extra S. 56
   {type:'fragen',h:'Training: Rekorde',say:'Training! Lest den Text und beantwortet die Fragen. Achtung bei km und m!',
-   gen:()=>{const x=TEXTE.kette();return {scene:textCard(x),qs:x.lese.concat(x.rechne)}}},
+   gen:()=>{const x=TEXTE.kette();return {scene:textCard(x),qs:[x.lese[1]].concat(x.rechne)}}},
   {type:'a-sach_wahl',h:'Training: Wie viele Tage ungefähr?',pool:'weg',fig:'flo',say:'Welche Lösung ist richtig? Denkt daran: Ein Tag hat 24 Stunden.'},
   {type:'a-sach_quittung',h:'Extra: Sponsorenlauf',say:'Ordnet die Quittungen den Kindern zu. Dann stellt ihr die fehlenden Quittungen aus.'},
   {type:'fragen',h:'Extra: Wer ist schneller?',say:'Mini und Max streiten: Wer ist schneller? Rechnet beide auf eine Stunde um.',
@@ -2589,7 +2680,7 @@ topic({id:'a-sach',titel:'Sachrechnen',seiten:'52–54',
    gen:()=>{const st=stadien(1)[0],C=R(40,99)*1000;
     return {scene:`<div class="sach-aufg">${AV.mini}<p>Das ${st.n} hat ${F(C)} Plätze. Heute ist Kindertag! Dazu werden ganze Schulen eingeladen. Wie viele Schulen können ungefähr eingeladen werden?</p></div>`+talk([['max','Überlege, was du weißt und was du herausfinden musst.']]),
      qs:[['Was wisst ihr schon?',`Das Stadion hat ${F(C)} Plätze.`],['Was müsst ihr schätzen?','Wie viele Kinder ungefähr an eine Schule gehen. Wir schätzen: etwa 250 Kinder.'],
-      ['Rechnet mit 250 Kindern pro Schule.',`${F(C)} : 250 = {{${C/250}}} Schulen`],['Passt das zu eurer Schule?','Zählt nach: Wie viele Kinder gehen an eure Schule? Rechnet dann mit eurer Zahl.']]}}},
+      FRA('Wie viele Schulen können eingeladen werden, wenn an jede Schule 250 Kinder gehen?',{e:C/250,m:`${F(C)} : 250 = ${C/250}`},{m:`Es können ungefähr ${C/250} Schulen eingeladen werden.`,z:[C/250],w:['schule']}),['Passt das zu eurer Schule?','Zählt nach: Wie viele Kinder gehen an eure Schule? Rechnet dann mit eurer Zahl.']]}}},
   {type:'quiz',h:'Quiz: Sachrechnen',say:'Zeigt, was ihr könnt!',gens:[qInfo,qUeb,qText,qWeg],n:12},
   {type:'end',seite:'52–56',auftrag:'Schlagt das Buch auf Seite 52 auf. Auf Seite 55 gibt es Training, auf Seite 56 Extra-Aufgaben.',say:'Toll gerechnet, ihr Rechen-Detektive! Zum Schluss wartet das Spiel „Daumen hoch oder runter?“.'}],
  game:{type:'a-sach_daumen',titel:'Daumen hoch oder runter?'}});
@@ -3986,7 +4077,7 @@ topic({id:TID,titel:'Addition und Subtraktion bis 100 000',seiten:'29–33',
   /*9*/{type:'cards',h:'Welche Zahl fehlt?',inline:1,cols:2,n:4,hint:'Bis zum vollen Hunderter oder Tausender – vor oder zurück.',say:'Schaut auf das Ergebnis: Welche Zahl muss weg oder dazu, damit es so rund wird?',gen:phGen},
   /*10*/{type:'fragen',h:'Der Blauwal',say:'Der Blauwal ist das größte Tier der Erde. Mit großen Zahlen könnt ihr ausrechnen, wie viel Wasser er schluckt.',
    gen:()=>{const X=P(SCHLUCK);return {scene:`<div class="as100000-wal"><span class="as100000-big">🐋</span></div>`+talk([['max',`Ein Schluck eines jungen Blauwals ist etwa <b>${F(X)} l</b> Meerwasser.`],['mini','Das ist so viel wie ein kleines Schwimmbecken!']]),
-     qs:[['Wie viele Liter sind 2 Schlucke?',`${F(X)} + ${F(X)} = {{${F(2*X)}}} l`],['Wie viele Liter sind 3 Schlucke?',`{{${F(3*X)}}} l`],['Wie viele Liter sind 4 Schlucke?',`{{${F(4*X)}}} l`],['Wie viele Liter fehlen dann noch bis 100 000 l?',`100 000 − ${F(4*X)} = {{${F(100000-4*X)}}} l`]]}}},
+     qs:[['Wie viele Liter sind 2 Schlucke?',`${F(X)} + ${F(X)} = {{${F(2*X)}}} l`],['Wie viele Liter sind 3 Schlucke?',`{{${F(3*X)}}} l`],['Wie viele Liter sind 4 Schlucke?',`{{${F(4*X)}}} l`],FRA('Wie viele Liter fehlen dann noch bis 100 000 l?',{e:100000-4*X,m:`100 000 − ${F(4*X)} = ${F(100000-4*X)}`},{m:`Es fehlen noch ${F(100000-4*X)} l bis 100 000 l.`,z:[100000-4*X],w:['\\d\\s*l\\b|liter']})]}}},
   /*11*/{type:TID+'_tab',h:'Wie schwer ist ein Blauwal?',say:'Füllt die Tabelle aus. Doppelt so viele Wale sind doppelt so schwer.',gen:tabWal},
   /*12*/{type:'fragen',h:'Fahrstuhl-Rechnen',say:'Im Fahrstuhl ist das Ergebnis immer der Anfang der nächsten Aufgabe. Rechnet im Kopf!',
    gen:()=>{const ch=fsGen().slice(0,4);return {scene:`<div class="tafel">Start: ${F(ch[0].x)}</div>`+talk([['flo','Ich fahre mit dem Fahrstuhl. Euer Ergebnis ist das nächste Stockwerk.']]),
