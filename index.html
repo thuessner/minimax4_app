@@ -518,6 +518,11 @@ body.k-seepferdchen .olyhd{background:linear-gradient(#3a9fd6,#1d5f8f)}body.k-ro
 @media (max-width:560px){.olytabs{grid-template-columns:repeat(2,minmax(0,1fr))}.olytab.k-mix{grid-column:span 2}}
 .olyquad i{font-size:clamp(16px,min(1.9vw,3.2vh),30px);font-weight:700}
 .olymini em{font-size:clamp(11px,min(1.15vw,2.1vh),18px)}.olymini i{font-size:clamp(10px,min(.9vw,1.6vh),14px)}.olymini .m1 i{height:clamp(16px,2.6vh,30px)}.olymini .m2 i{height:clamp(11px,1.8vh,21px)}.olymini .m3 i{height:clamp(7px,1.2vh,14px)}
+.olygast{background:#fff6d6;border:3px solid #e6c56d;border-radius:16px;padding:12px 16px}
+.olygast h3{margin:0 0 8px;color:#8a5a00;font-size:clamp(18px,min(1.8vw,3.2vh),28px)}
+.olygastin{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:clamp(15px,min(1.4vw,2.6vh),21px)}
+.olygastin .olyqr{width:clamp(160px,16vw,260px);margin:0}.olygastin>div{flex:1;min-width:200px}.olygastin p{margin:4px 0}
+.olymini .olymt{font-size:clamp(11px,min(1vw,1.8vh),16px);line-height:1}
 
 /* Addition und Subtraktion bis 100 000 (t_a6_as100000.js) */
 .as100000-task{font-size:clamp(26px,min(3.2vw,6vh),56px);font-weight:700;text-align:center;margin:4px 0 0}
@@ -712,6 +717,12 @@ body.k-seepferdchen .olyhd{background:linear-gradient(#3a9fd6,#1d5f8f)}body.k-ro
 .md1mio-kg button.used{background:#eee;color:#aaa;border-color:#ddd}
 .md1mio-kg button.last{background:var(--sun);color:var(--ink);border-color:#b88a12}
 .md1mio-kg button.hint{background:#e6f6d8;border-color:var(--leaf);box-shadow:0 0 0 3px #b9e29a}
+/* farbige Nullen wie im Buch, feste Ergebnisse in Päckchen */
+.md1mio-null{color:#e8891a;font-weight:inherit}
+.md1mio-fest{display:inline-block;text-align:right}
+.md1mio-dptalk{display:flex;justify-content:center;margin-bottom:clamp(6px,1.4vh,16px)}
+.md1mio-pks.dp{grid-template-columns:repeat(2,auto)}
+.md1mio-pks.dp .md1mio-pk{font-size:clamp(22px,min(2.4vw,4.4vh),42px)}
 
 .regeln-auf{display:flex;flex-direction:column;gap:clamp(8px,1.6vh,18px);font-size:clamp(20px,min(2.3vw,4.2vh),40px);font-weight:700}
 .regeln-row{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1em;background:#fff;border:2px solid #d7e8c8;border-radius:14px;padding:.3em .7em}
@@ -1856,7 +1867,12 @@ const CLOUD_URL='https://script.google.com/macros/s/AKfycbwG95ndHeX0bddPx7lKqR22
 const KLASSEN=[{id:'faultier',n:'Faultierklasse',i:'🦥'},{id:'robben',n:'Robbenklasse',i:'🦭'},{id:'seepferdchen',n:'Seepferdchenklasse',i:'🌊'}];
 const CLOUD_KEYS=[/^rek-/];
 // Kopfrechenolympiade per QR-Code (#olympia-<klasse>): dieser Tab zeigt nur noch die Olympiade dieser Klasse
-const OLY_KID=(()=>{try{const m=location.hash.match(/^#olympia-(\w+)$/);if(m&&KLASSEN.some(x=>x.id===m[1])){sessionStorage.setItem('mm4-olykid',m[1]);return m[1]}return sessionStorage.getItem('mm4-olykid')}catch(e){return null}})();
+// Partnerklasse (nur Faultierklasse): #olympia-faultier-loewen → Kinder der Löwenklasse treten gegen die Faultiere an (🦁 in der Bestenliste)
+const OLY_GAESTE={faultier:{id:'loewen',n:'Löwenklasse',i:'🦁'}};
+let OLY_GAST=null;
+const OLY_KID=(()=>{try{const m=location.hash.match(/^#olympia-(\w+)(?:-(\w+))?$/);
+  if(m&&KLASSEN.some(x=>x.id===m[1])){const g=m[2]&&OLY_GAESTE[m[1]]&&OLY_GAESTE[m[1]].id===m[2]?m[2]:(sessionStorage.getItem('mm4-olykid')===m[1]&&sessionStorage.getItem('mm4-olygast'))||'';sessionStorage.setItem('mm4-olykid',m[1]);sessionStorage.setItem('mm4-olygast',g);OLY_GAST=g||null;return m[1]}
+  OLY_GAST=sessionStorage.getItem('mm4-olygast')||null;return sessionStorage.getItem('mm4-olykid')}catch(e){return null}})();
 const cloudKey=k=>CLOUD_KEYS.some(r=>r.test(k));
 const _get=store.get,_set=store.set;
 const klasse=()=>KLASSEN.find(x=>x.id===(OLY_KID||_get('klasse','')))||null;
@@ -4367,15 +4383,16 @@ function olyLoad(k){const u=cloudUrl(),loc=olyLocal(k);
   return fetch(u+(u.includes('?')?'&':'?')+'app='+olyApp(k)+'&action=list').then(r=>r.json()).then(j=>{
     if(!j||!j.ok)throw 0;olyCloud='ok';const a=[];
     Object.keys(j.data||{}).forEach(key=>{const m=key.match(/^oly-(\w+)-(\w+)$/);if(!m)return;let v;try{v=JSON.parse(j.data[key]);if(typeof v==='string')v=JSON.parse(v)}catch(e){return}
-      if(v&&typeof v.p==='number')a.push({key,kat:m[1],n:String(v.n||'?'),p:v.p,d:v.d||0,sent:1})});
-    loc.filter(e=>!e.sent&&!a.some(x=>x.key===e.key)).forEach(e=>{a.push(e);olyPost(k,{action:'set',key:e.key,value:JSON.stringify({n:e.n,p:e.p,d:e.d})}).then(r=>{if(r&&r.ok){e.sent=1;olySetLocal(k,olyLocal(k).map(x=>x.key===e.key?Object.assign(x,{sent:1}):x))}})});
+      if(v&&typeof v.p==='number')a.push({key,kat:m[1],n:String(v.n||'?'),p:v.p,d:v.d||0,t:v.t||'',sent:1})});
+    loc.filter(e=>!e.sent&&!a.some(x=>x.key===e.key)).forEach(e=>{a.push(e);olyPost(k,{action:'set',key:e.key,value:JSON.stringify({n:e.n,p:e.p,d:e.d,t:e.t||''})}).then(r=>{if(r&&r.ok){e.sent=1;olySetLocal(k,olyLocal(k).map(x=>x.key===e.key?Object.assign(x,{sent:1}):x))}})});
     olySetLocal(k,a);return a}).catch(()=>{olyCloud='fehler';return loc})}
-function olySave(k,kat,n,p){const e={key:`oly-${kat}-${olyId()}`,kat,n,p,d:Date.now(),sent:0};
+function olySave(k,kat,n,p,t){const e={key:`oly-${kat}-${olyId()}`,kat,n,p,d:Date.now(),t:t||'',sent:0};
   olySetLocal(k,olyLocal(k).concat([e]));
-  return olyPost(k,{action:'set',key:e.key,value:JSON.stringify({n,p,d:e.d})}).then(r=>{
+  return olyPost(k,{action:'set',key:e.key,value:JSON.stringify({n,p,d:e.d,t:e.t})}).then(r=>{
     if(r&&r.ok){e.sent=1;olySetLocal(k,olyLocal(k).map(x=>x.key===e.key?Object.assign(x,{sent:1}):x))}return e})}
 function olyDelete(k,key){olySetLocal(k,olyLocal(k).filter(e=>e.key!==key));return olyPost(k,{action:'reset',prefix:key})}
 const olyNorm=n=>String(n).toLowerCase().replace(/\s+/g,' ').trim();
+const olyNK=e=>(e.t||'')+'|'+olyNorm(e.n);
 const olySort=a=>a.slice().sort((x,y)=>y.p-x.p||x.d-y.d);
 // alte, schwache Einträge wegräumen, damit der Speicher klein bleibt
 function olyPrune(k,list,kat){olySort(list.filter(e=>e.kat===kat)).slice(OLY_MAX).forEach(e=>olyDelete(k,e.key))}
@@ -4399,20 +4416,25 @@ function showOlympia(k,kid){
   let el=$('#oly');if(!el){el=document.createElement('div');el.id='oly';document.body.appendChild(el)}
   document.body.classList.add('olyon');
   const S=olyState={k,kid,kat:'mal',list:olyLocal(k),admin:false,ask:null,pw:false,pwErr:false,screen:'start',hl:null,res:null,timer:null,saved:false,msg:''};
-  const titel=`Kopfrechenolympiade der ${K.n}`;
-  const top10=kat=>{const seen=new Set();return olySort(S.list.filter(e=>e.kat===kat)).filter(e=>{const n=olyNorm(e.n);if(seen.has(n))return false;seen.add(n);return true}).slice(0,10)};
+  const G=kid&&OLY_GAST&&OLY_GAESTE[k]?OLY_GAESTE[k]:null;   // Gastkind (Partnerklasse)
+  const titel=G?`Kopfrechenolympiade: ${G.n} gegen ${K.n}`:`Kopfrechenolympiade der ${K.n}`;
+  const tico=e=>OLY_GAESTE[k]?(e.t&&e.t===OLY_GAESTE[k].id?OLY_GAESTE[k].i:K.i)+' ':'';
+  const top10=kat=>{const seen=new Set();return olySort(S.list.filter(e=>e.kat===kat)).filter(e=>{const n=olyNK(e);if(seen.has(n))return false;seen.add(n);return true}).slice(0,10)};
   const rek=kat=>{const t=top10(kat)[0];return t?t.p:0};
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const podium=kat=>{const t=top10(kat);if(!t.length)return `<p class="olyleer">Noch keine Rekorde. Wer wird die Nummer 1?</p>`;
-    const cell=(e,pl)=>e?`<div class="olyst p${pl}${S.hl===e.key?' hl':''}"><span class="olyn">${esc(e.n)}</span><span class="olyp">${e.p}</span>${del(e)}<div class="olyblk">${pl}</div></div>`:`<div class="olyst p${pl} leer"><div class="olyblk">${pl}</div></div>`;
+    const cell=(e,pl)=>e?`<div class="olyst p${pl}${S.hl===e.key?' hl':''}"><span class="olyn"><span class="olyti">${tico(e)}</span>${esc(e.n)}</span><span class="olyp">${e.p}</span>${del(e)}<div class="olyblk">${pl}</div></div>`:`<div class="olyst p${pl} leer"><div class="olyblk">${pl}</div></div>`;
     return `<div class="olypodium">${cell(t[1],2)}${cell(t[0],1)}${cell(t[2],3)}</div>`+
-      (t.length>3?`<ol class="olyliste" start="4">${t.slice(3).map(e=>`<li class="${S.hl===e.key?'hl':''}"><span class="olyn">${esc(e.n)}</span><b>${e.p}</b>${del(e)}</li>`).join('')}</ol>`:'')};
+      (t.length>3?`<ol class="olyliste" start="4">${t.slice(3).map(e=>`<li class="${S.hl===e.key?'hl':''}"><span class="olyn">${tico(e)}${esc(e.n)}</span><b>${e.p}</b>${del(e)}</li>`).join('')}</ol>`:'')};
   const del=e=>!S.admin?'':S.ask===e.key?`<button class="olydel ja" data-del="${e.key}">Löschen?</button>`:`<button class="olydel" data-ask="${e.key}" title="Eintrag löschen">✕</button>`;
   const sym=c=>c.id==='mix'?`<span class="olyquad">${['mal','durch','plus','minus'].map(i=>{const x=olyKat(i);return `<i style="--qc:${x.c}">${x.s}</i>`}).join('')}</span>`:`<span class="olysym">${c.s}</span>`;
-  const mini=c=>{const t=top10(c.id);const st=(e,pl)=>`<span class="m${pl}"><em>${e?esc(e.n):'–'}</em><i>${pl}</i></span>`;
+  const mini=c=>{const t=top10(c.id);const st=(e,pl)=>`<span class="m${pl}">${e&&tico(e)?`<b class="olymt">${tico(e)}</b>`:''}<em>${e?esc(e.n):'–'}</em><i>${pl}</i></span>`;
     return `<span class="olymini" title="Die Besten">${st(t[1],2)}${st(t[0],1)}${st(t[2],3)}</span>`};
   const tabs=()=>`<div class="olytabs">${OLY_KAT.map(c=>`<button class="olytab k-${c.id}${S.kat===c.id?' on':''}" style="--kc:${c.c}" data-kat="${c.id}">${sym(c)}<span class="olytn">${c.n}</span>${mini(c)}</button>`).join('')}</div>`;
   const gear=()=>S.admin?`<button class="olygear on" data-a="adminaus" title="Bearbeiten beenden">⚙ fertig</button>`:`<button class="olygear" data-a="gear" title="Bearbeiten">⚙</button>`;
+  const gastBox=()=>{if(!S.admin||!OLY_GAESTE[k]||G)return '';const g=OLY_GAESTE[k];
+    if(!S.gastQr)return `<p><button class="olybtn hell sm" data-a="gastqr">${g.i} QR-Code für die Partnerklasse (${g.n}) zeigen</button></p>`;
+    const u=olyQrUrl(k)+'-'+g.id;return `<div class="olygast"><h3>${g.i} Partner-QR-Code für die ${g.n}</h3><div class="olygastin">${olyQrSvg(u)}<div><p>Wer hiermit hineinkommt, tritt gegen die ${K.n} an und bekommt in der Bestenliste einen ${g.i} vor den Namen. Eure Kinder haben ${K.i}.</p><p class="olyurl">${esc(u)}</p><p><button class="olybtn sm" data-a="gastcopy">Link kopieren</button> <button class="olybtn hell sm" data-a="gastzu">Ausblenden</button></p>${S.copied?'<p class="olyok">Link kopiert.</p>':''}${olyQrOk(u)?'':'<p class="olyhint">Achtung: Erst unter ⚙ Einstellungen die Internetadresse der App eintragen, sonst klappt der Code nicht.</p>'}</div></div></div>`};
   const pwBox=()=>!S.pw?'':`<div class="olypw"><label>Admin-Passwort: <input type="password" id="olypwin" autocomplete="off"></label> <button class="olybtn sm" data-a="pwok">OK</button> <button class="olybtn sm hell" data-a="pwab">Abbrechen</button>${S.pwErr?'<p class="olyfehl">Das Passwort stimmt nicht.</p>':''}</div>`;
   const qrPanel=()=>{const u=olyQrUrl(k);return `<aside class="olyqrbox"><h3>Scannt mich!</h3>${olyQrSvg(u)}<p class="olyurl">${esc(u)}</p>${olyQrOk(u)?'':'<p class="olyhint">Achtung: Diese Adresse klappt nur hier, nicht auf den Tablets der Kinder. Bitte unter ⚙ Einstellungen die Internetadresse der App eintragen (die GitHub-Pages-Adresse).</p>'}</aside>`};
   const head=()=>`<header class="olyhd">${kid?'':'<button class="olybtn hell sm" data-a="zurueck">◀ zur App</button>'}<span class="olylogo">${OLY_PODEST}</span><h1>${titel}</h1>${gear()}</header>`;
@@ -4420,7 +4442,7 @@ function showOlympia(k,kid){
 
   const draw=()=>{clearTimeout(S.timer);const kc=olyKat(S.kat);
     if(S.screen==='start'){
-      el.innerHTML=head()+`<div class="olymain${kid?'':' mitqr'}"><section class="olycard">${pwBox()}
+      el.innerHTML=head()+`<div class="olymain${kid?'':' mitqr'}"><section class="olycard">${pwBox()}${gastBox()}
         <div class="olyintro"><div class="olyfig">${FIG.flo}</div><p><b>${olyZeitTxt()}.</b> Rechne so viele Aufgaben wie möglich! Wähle deine Disziplin:</p></div>
         ${tabs()}
         <div class="olybar"><button class="olybtn main big" data-a="los" style="--kc:${kc.c}">Los geht's: ${kc.n} ▶</button></div>
@@ -4430,8 +4452,8 @@ function showOlympia(k,kid){
       el.innerHTML=head()+`<div class="olymain${kid?'':' mitqr'}"><section class="olycard"><div class="olyende" style="--kc:${kc.c}">
         <div class="olyfig">${FIG.flo}</div><div><div class="olypunkte">${r.p}</div><p>${r.p===1?'Aufgabe':'Aufgaben'} richtig in ${olyZeitTxt()} (${kc.n})${r.f?` · ${r.f} Fehler`:''}</p>
         <p class="olylob">${r.p>0&&pl===1?'🥇 Das wäre Platz 1! Neuer Rekord!':r.p>0&&pl<=3?`🏅 Das wäre Platz ${pl}!`:r.p>0&&pl<=10?`Das wäre Platz ${pl} in der Bestenliste.`:'Weiter üben, dann klappt es noch schneller!'}</p></div></div>
-        ${S.saved?`<p class="olyok">Gespeichert! ${S.msg}</p>`:r.p>0?`<div class="olysave"><label>Willst du dein Ergebnis speichern? Dein Name:<input id="olyname" maxlength="14" autocomplete="off" placeholder="Vorname (z. B. Lena M.)"></label><button class="olybtn main" data-a="save">Speichern</button></div>${S.msg?`<p class="olyfehl">${S.msg}</p>`:''}`:''}
-        <div class="olybar"><button class="olybtn main" data-a="los">Nochmal ▶</button> <button class="olybtn hell" data-a="start">Andere Disziplin</button></div>
+        ${S.saved?`<p class="olyok">Gespeichert! ${S.msg}</p>`:r.p>0?`<div class="olysave"><label>Willst du dein Ergebnis speichern? (freiwillig) Dein Name:<input id="olyname" maxlength="14" autocomplete="off" placeholder="Vorname (z. B. Lena M.)"></label><button class="olybtn main" data-a="save">Speichern</button></div>${S.msg?`<p class="olyfehl">${S.msg}</p>`:''}`:''}
+        <div class="olybar"><button class="olybtn main" data-a="los">${!S.saved&&r.p>0?'Ohne Namen nochmal versuchen ▶':'Nochmal ▶'}</button> <button class="olybtn hell" data-a="start">Andere Disziplin</button></div>
         <h2 class="olyh2">Bestenliste ${kc.n}</h2>${podium(S.kat)}</section>${kid?'':qrPanel()}</div>`}
     bind()};
   const bind=()=>{
@@ -4446,17 +4468,21 @@ function showOlympia(k,kid){
     if(a==='gear'){S.pw=true;S.pwErr=false;return draw()}
     if(a==='pwab'){S.pw=false;return draw()}
     if(a==='pwok'){const v=($('#olypwin',el)||{}).value||'';if(v.trim()===OLY_PW){S.admin=true;S.pw=false}else S.pwErr=true;return draw()}
-    if(a==='adminaus'){S.admin=false;S.ask=null;return draw()}
+    if(a==='adminaus'){S.admin=false;S.ask=null;S.gastQr=false;return draw()}
+    if(a==='gastqr'){S.gastQr=true;S.copied=false;return draw()}
+    if(a==='gastzu'){S.gastQr=false;return draw()}
+    if(a==='gastcopy'){const u=olyQrUrl(k)+'-'+OLY_GAESTE[k].id;const ok=()=>{S.copied=true;draw()};
+      try{navigator.clipboard.writeText(u).then(ok,()=>{const t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();ok()})}catch(e){ok()}return}
     if(a==='start'){S.screen='start';S.hl=null;return draw()}
     if(a==='los')return play();
     if(a==='save'){const n=(($('#olyname',el)||{}).value||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
       if(n.length<2){S.msg='Bitte trage deinen Namen ein.';return draw()}
       const kat=S.kat,p=S.res.p;S.msg='Einen Moment …';draw();
-      olyLoad(k).then(l=>{S.list=l;const alt=l.filter(e=>e.kat===kat&&olyNorm(e.n)===olyNorm(n)),best=alt.reduce((m,e)=>Math.max(m,e.p),-1);
+      olyLoad(k).then(l=>{S.list=l;const team=G?G.id:'';const alt=l.filter(e=>e.kat===kat&&olyNK(e)===olyNK({n,t:team})),best=alt.reduce((m,e)=>Math.max(m,e.p),-1);
       if(best>=p){S.msg=`${esc(n)} steht schon mit ${best} Aufgaben in der Bestenliste. Eingetragen wird nur ein neuer, besserer Rekord.`;S.hl=alt.find(e=>e.p===best).key;return draw()}
       S.saved=true;S.msg='Speichere …';draw();
       alt.forEach(e=>olyDelete(k,e.key));S.list=S.list.filter(e=>!alt.includes(e));
-      return olySave(k,kat,n,p).then(e=>{S.hl=e.key;S.msg=e.sent?'Alle Kinder der '+K.n+' sehen jetzt deinen Eintrag.':'Keine Verbindung: erst einmal nur auf diesem Gerät gespeichert.';
+      return olySave(k,kat,n,p,team).then(e=>{S.hl=e.key;S.msg=e.sent?(G?'Die '+K.n+' und die '+G.n:'Alle Kinder der '+K.n)+' sehen jetzt deinen Eintrag.':'Keine Verbindung: erst einmal nur auf diesem Gerät gespeichert.';
         return olyLoad(k).then(l=>{S.list=l.some(x=>x.key===e.key)?l:l.concat([e]);olyPrune(k,S.list,kat);if(S.screen==='ende')draw()})})})}};
 
   // ---- Spiel ----
@@ -5318,7 +5344,7 @@ SL['a-md1mio_stw']=(s,b)=>{let n,op=null,st=0; // st: 0 = Aufgabe offen, 1 = Auf
       <div class="md1mio-tf ${st===2?'neu':''}">${stwRow(n,st===2?'neu':'')}</div>
       <div class="md1mio-pf">${op?`<span class="hin">${op[0]} ${k} ⟶</span><span class="rueck ${st>=1?'':'aus'}">⟵ ${inv()} ${k}</span>`:'<span class="leer">⟶</span>'}</div>
       <div class="md1mio-tf">${stwRow(st>=1?r:0,st>=1?'neu':'')}</div></div>
-     <div class="md1mio-gl">${op?`<div class="md1mio-zeile"><span>${F(n)}</span><span>${op[0]}</span><span>${k}</span><span>=</span><span>${st>=1?F(r):inp(F(r),'data-ord="1"')}</span></div>
+     <div class="md1mio-gl">${op?`<div class="md1mio-zeile"><span>${F(n)}</span><span>${op[0]}</span><span>${k}</span><span>=</span><span>${st>=1?(op[0]==='·'?nullHtml(r,Math.log10(op[1])):F(r)):inp(F(r),'data-ord="1"')}</span></div>
       <div class="md1mio-zeile umk ${st>=1?'':'aus'}"><small>Umkehraufgabe</small><span>${st>=1?F(r):'?'}</span><span>${inv()}</span><span>${k}</span><span>=</span><span>${st===2?F(n):st===1?inp(F(n),'data-ord="2"'):'?'}</span></div>`
       :'<div class="md1mio-zeile leer"><small>Wählt oben eine Rechnung aus.</small></div>'}</div>
      <div class="ctrl">${tipBtn}${st===2?`<button class="btn" data-a="weiter">Mit ${F(r)} weiterrechnen</button>`:''}<button class="btn" data-a="sol" ${op&&st<2?'':'disabled'}>Lösung zeigen</button><button class="btn ${st===2||!op?'main':''}" data-a="neu">Neue Zahl</button></div>`;
@@ -5336,14 +5362,20 @@ SL['a-md1mio_stw']=(s,b)=>{let n,op=null,st=0; // st: 0 = Aufgabe offen, 1 = Auf
 
 // Päckchen: stellengerecht untereinander (rechtsbündig nach Stellen)
 // Zeile: [x, op, y, ergebnis, fehlt] – fehlt='y' heißt: die zweite Zahl wird eingetippt
+// zr = so viele Endnullen des Ergebnisses werden wie im Buch farbig, zy = Endnullen der zweiten Zahl farbig
+const nullHtml=(v,nz)=>{const t=F(v);if(!nz)return t;let out='',k=nz;for(let i=t.length-1;i>=0;i--){const c=t[i];if(k>0&&c==='0'){out=`<b class="md1mio-null">0</b>`+out;k--}else{if(/\d/.test(c))k=0;out=c+out}}return out};
 const pkBox=(rows,o)=>{const w=Math.max(...rows.map(r=>norm(F(r[4]==='y'?r[2]:r[3])).length));
-  return `<div class="md1mio-pk" style="--pw:${w}">${rows.map(([x,op,y,v,f])=>`<span>${F(x)}</span><span class="op">${op}</span><span>${f==='y'?inp(F(y),`data-ord="${++o.n}"`):F(y)}</span><span class="op">=</span><span>${f==='y'?F(v):inp(F(v),`data-ord="${++o.n}"`)}</span>`).join('')}</div>`};
+  return `<div class="md1mio-pk" style="--pw:${w}">${rows.map(([x,op,y,v,f,zr,zy])=>`<span>${F(x)}</span><span class="op">${op}</span><span>${f==='y'?inp(F(y),`data-ord="${++o.n}"`):nullHtml(y,zy)}</span><span class="op">=</span><span>${f==='y'?F(v):inp(F(v),`data-ord="${++o.n}" data-z="${zr||0}"`)}</span>`).join('')}</div>`};
+// richtige Eingabe wird zur festen Zahl mit Tausenderlücke (und farbigen Nullen)
+const fest=el=>{if(!el||el.tagName!=='INPUT'||!el.classList.contains('ok')||el.dataset.z===undefined)return;const sp=document.createElement('span');sp.className='in ok md1mio-fest';sp.innerHTML=nullHtml(+norm(el.dataset.a),+el.dataset.z);el.replaceWith(sp)};
 const dig1=()=>R(2,9);
 const nMax=k=>{for(;;){const a=Math.random()<.5?dig1():n2();if(a*k<MIO)return a}}; // Zahl, die mal k noch unter 1 Mio. bleibt
 const PK={
   // wie vorher: a · 1 … 10 000, Tauschaufgaben 1 … 10 000 · b, dann eine Geteiltreihe
   alt:()=>{const a=n2(),bb=n2(),N=R(2,9)*100000;
-    return [[1,10,100,1000,10000].map(k=>[a,'·',k,a*k]),[1,10,100,1000,10000].map(k=>[k,'·',bb,k*bb]),[10,100,1000,10000,100000].map(k=>[N,':',k,N/k])]},
+    return [[1,10,100,1000,10000].map(k=>[a,'·',k,a*k,0,Math.log10(k)]),[1,10,100,1000,10000].map(k=>[k,'·',bb,k*bb,0,Math.log10(k)]),[10,100,1000,10000,100000].map(k=>[N,':',k,N/k])]},
+  // Buch S. 58: Doppelpäckchen Mini-Aufgabe und Max-Aufgabe
+  dp:()=>{const a=R(2,9),c=R(2,9),bx=[a,10*a].map(x=>[0,1,2,3].map(i=>[x,'·',c*T(i),x*c*T(i),0,i,i]));bx.talk=talk([['mini',`Die Mini-Aufgabe ist ${a} · ${c} = ${a*c}. Dann ist ${a} · ${c*10} = ${a*c*10}.`],['max','Genau! Von Aufgabe zu Aufgabe ist es das Zehnfache.']]);return bx},
   // 1) nur Multiplikation mit 1, 10, … 100 000
   mal:()=>{const [a,b]=SH([2,3,4,5,6,7,8,9]),c=n2();
     return [[1,10,100,1000,10000,100000].map(k=>[a,'·',k,a*k]),[1,10,100,1000,10000,100000].map(k=>[b,'·',k,b*k]),[1,10,100,1000,10000].map(k=>[c,'·',k,c*k])]},
@@ -5360,7 +5392,8 @@ const PK={
 const mixRow=()=>{const k=P(STUF),a=nMax(k),t=R(1,5);
   if(t===1)return [a,'·',k,a*k];if(t===2)return [k,'·',a,a*k];if(t===3)return [a*k,':',k,a];
   if(t===4)return [a,'·',k,a*k,'y'];return [a*k,':',k,a,'y']};
-const PKTIP={alt:['Mal 10: eine Null dazu. Mal 100: zwei Nullen dazu.','Durch 10: eine Null weg. Durch 100: zwei Nullen weg.','Von Aufgabe zu Aufgabe wird es das Zehnfache, beim Teilen der zehnte Teil.'],
+const PKTIP={dp:['Rechnet zuerst die Mini-Aufgabe aus dem Einmaleins.','Kommt beim Faktor eine Null dazu, kommt auch beim Ergebnis eine Null dazu.','Die Max-Aufgabe rechts: Der erste Faktor ist 10-mal so groß, also ist auch das Ergebnis 10-mal so groß.'],
+  alt:['Mal 10: eine Null dazu. Mal 100: zwei Nullen dazu.','Durch 10: eine Null weg. Durch 100: zwei Nullen weg.','Von Aufgabe zu Aufgabe wird es das Zehnfache, beim Teilen der zehnte Teil.'],
   mal:['Mal 10: eine Null dazu. Mal 100: zwei Nullen dazu.','Von Aufgabe zu Aufgabe wird das Ergebnis das Zehnfache. Jede Ziffer rutscht eine Stelle nach links.'],
   tausch:['Tauschaufgabe: 100 · 7 ist dasselbe wie 7 · 100.','Durch 10: eine Null weg. Durch 100: zwei Nullen weg.','Von Aufgabe zu Aufgabe wird es beim Teilen der zehnte Teil.'],
   drei:['Die Tauschaufgabe hat dasselbe Ergebnis.','Die Umkehraufgabe mit „:“ führt zurück zur ersten Zahl.'],
@@ -5368,11 +5401,11 @@ const PKTIP={alt:['Mal 10: eine Null dazu. Mal 100: zwei Nullen dazu.','Durch 10
   mix:['Zählt die Nullen der Stufenzahl.','Fehlt die Stufenzahl? Zählt, wie viele Nullen dazugekommen oder weggefallen sind.']};
 SL['a-md1mio_pk']=(s,b)=>{const m=s.mode||'mal';
   const draw=()=>{const boxes=PK[m](),o={n:0};
-    b.innerHTML=`<h2>${s.h}</h2><div class="md1mio-pks ${boxes.length>3?'viele':''}">${boxes.map(r=>pkBox(r,o)).join('')}</div>${ctrlBar(m==='mix'?'Neue Aufgaben':'Neue Päckchen')}`;
+    b.innerHTML=`<h2>${s.h}</h2>${boxes.talk?`<div class="md1mio-dptalk">${boxes.talk}</div>`:''}<div class="md1mio-pks ${boxes.length>3?'viele':''} ${m==='dp'?'dp':''}">${boxes.map(r=>pkBox(r,o)).join('')}</div>${ctrlBar(m==='mix'?'Neue Aufgaben':'Neue Päckchen')}`;
     tips(b,PKTIP[m]);
-    $('[data-a=sol]',b).onclick=()=>solveAll(b);$('[data-a=neu]',b).onclick=()=>{draw();say(s.say)};
-    onR(b,e=>{const el=e.target;if(el&&el.dataset&&el.dataset.a)el.value=el.dataset.a; // mit Tausenderlücke, damit die Stellen untereinander stehen
-      if(!firstOpen(b))say(m==='mix'?'Alles richtig! 🎉':'Alle Päckchen richtig! 🎉 Was fällt euch auf?')});
+    $('[data-a=sol]',b).onclick=()=>{solveAll(b);$$('input.in.ok',b).forEach(fest);fit()};$('[data-a=neu]',b).onclick=()=>{draw();say(s.say)};
+    onR(b,e=>{fest(e.target); // feste Zahl mit Tausenderlücke, damit die Stellen untereinander stehen
+      if(!firstOpen(b))say(m==='mix'?'Alles richtig! 🎉':m==='dp'?'Beide Päckchen richtig! 🎉 Von Aufgabe zu Aufgabe ist es das Zehnfache.':'Alle Päckchen richtig! 🎉 Was fällt euch auf?')});
     focus1(b);fit()};
   draw()};
 // Mini-Aufgabe links, Max-Aufgabe rechts
@@ -5565,7 +5598,7 @@ topic({id:'a-md1mio',titel:'Multiplikation und Division bis 1 000 000',seiten:'5
   {type:'a-md1mio_pk',mode:'drei',h:'Päckchen: mal, Tauschaufgabe, geteilt',say:'In jedem Päckchen stehen immer dieselben Zahlen, nur getauscht. Was fällt euch auf?'},
   {type:'a-md1mio_pk',mode:'mix',h:'Kunterbunt gemischt',say:'Jetzt ist alles gemischt: mal, Tauschaufgaben, geteilt und fehlende Stufenzahlen.'},
   // 5–6 Mini-Aufgabe mal
-  {type:'a-md1mio_mm',op:'·',h:'Mini-Aufgabe und Max-Aufgabe: mal',say:'Erst die Mini-Aufgabe aus dem Einmaleins, dann die Max-Aufgabe. Was fällt euch auf?'},
+  {type:'a-md1mio_pk',mode:'dp',h:'Die Mini-Aufgabe hilft',say:'Links rechnet Mini, rechts rechnet Max. Erst die Mini-Aufgabe aus dem Einmaleins. Was fällt euch auf?'},
   {type:'a-md1mio_tab',h:'Maltabelle',say:'Rechnet jede Zeilenzahl mal jede Spaltenzahl. Die Mini-Aufgabe hilft.'},
   // 7–8 Mini-Aufgabe durch
   {type:'a-md1mio_mm',op:':',h:'Mini-Aufgabe und Max-Aufgabe: durch',say:'Auch beim Teilen hilft die Mini-Aufgabe. Von Aufgabe zu Aufgabe ist es das Zehnfache.'},
