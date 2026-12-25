@@ -734,7 +734,6 @@ body.m .tb{border:0;border-radius:999px;background:rgba(8,24,20,.32);min-height:
 body.m .tb:hover{background:rgba(8,24,20,.5)}
 .tb svg{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 body.m .tb.rund{padding:4px 13px}
-.uhrzeit{font-weight:700;font-size:clamp(16px,1.5vw,24px);font-variant-numeric:tabular-nums;white-space:nowrap}
 body.m .branch{width:min(46vw,760px);height:auto;right:auto;bottom:auto;top:calc(100% - 14px)}
 body.m .bubble{border:0;border-radius:24px;padding:14px 18px;box-shadow:var(--s6)}
 body.m .bubble::before{display:none}body.m .bubble::after{top:-13px;margin-left:-14px;border-width:14px;border-top:0;border-bottom-color:#fff}
@@ -840,7 +839,7 @@ body.ruhig *,body.ruhig *::before,body.ruhig *::after{animation:none!important;t
 .es{flex:1;min-height:0;display:grid;grid-template-columns:clamp(170px,23%,340px) minmax(0,1fr);gap:clamp(14px,1.6vw,34px)}
 .es-tabs{display:flex;flex-direction:column;gap:6px}.es-tabs h2{margin-bottom:10px;font-size:clamp(20px,min(2vw,3.7vh),36px)}
 .es-tabs button{border:0;background:none;border-radius:16px;padding:10px 16px;text-align:left;font-weight:700;font-size:clamp(16px,min(1.5vw,2.8vh),26px);color:var(--leaf2)}
-.es-tabs button.on{background:var(--leaf2);color:#fff}.es-tabs button:not(.on):hover{background:color-mix(in srgb,var(--leaf) 12%,#fff)}
+.es-tabs button.on{background:var(--leaf2);color:#fff}.es-tabs .es-adm{border-radius:16px;padding:10px 16px;font-weight:700;font-size:clamp(16px,min(1.5vw,2.8vh),26px);color:#3a2b00;background:var(--sun);text-decoration:none}.es-tabs button:not(.on):hover{background:color-mix(in srgb,var(--leaf) 12%,#fff)}
 .es-in{display:flex;flex-direction:column;gap:clamp(10px,2vh,24px);font-size:clamp(16px,min(1.45vw,2.7vh),25px)}
 .es-in h3{margin:0 0 6px;font-size:1.05em;color:var(--leaf2)}.es-in p{margin:0}
 .es-w{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -894,7 +893,7 @@ body.m .tiles.vmany .achip{transform:translate(5px,-5px) scale(.82);transform-or
 #hbar{display:none}
 body.h{display:block;height:auto;min-height:100%;overflow:visible;overflow-x:clip;font-size:17px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html:has(>body.h){height:auto;min-height:100%;overflow-x:clip}
-body.h .branch,body.h .fsx,body.h #fs,body.h #kistebtn,body.h #wzbtn,body.h #sett,body.h .uhrzeit{display:none}
+body.h .branch,body.h .fsx,body.h #fs,body.h #kistebtn,body.h #wzbtn,body.h #sett,body.h .st-uhr{display:none}
 body.h.m .top{position:sticky;top:0;height:54px;padding:0 12px;gap:10px;z-index:30;background:color-mix(in srgb,var(--leaf2) 92%,transparent)}
 body.h #homebtn{display:none}body.h[data-view=slide] #homebtn,body.h[data-view=game] #homebtn{display:inline-flex;order:3;padding:0;width:44px;justify-content:center;flex:none}body.h #homebtn span{display:none}
 body.h #back:not([hidden]){order:-1;font-size:0;width:44px;padding:0;justify-content:center;flex:none}body.h #back::before{content:"◀";font-size:17px}
@@ -1299,6 +1298,9 @@ function route(){
   if(/^buch(-|$)/.test(h)) return showBuch(h);
   if((m=h.match(/^druck-(.+)-(\d+|w)-([1-5])(?:-([smt]))?$/))&&TOPICS[m[1]]&&TOPICS[m[1]].parts&&(m[2]==='w'||TOPICS[m[1]].parts[+m[2]])&&typeof showDruck==='function') return showDruck(m[1],m[2]==='w'?'w':+m[2],+m[3],m[4]||'');
   if(h==='allzeit'&&rekServer) return showAllzeit();
+  if(h==='sternenglas'&&glasDa()) return showGlas();
+  if(h==='erklaer') return showErklaer();
+  if(h==='landkarte') return showLandkarte();
   if(h==='kiste') return showKiste();
   if((m=h.match(/^kiste-(.+)$/))&&KISTE.some(x=>x.id===m[1])) return showKisteSpiel(m[1]);
   if((m=h.match(/^klassenspiel-(.+)$/))&&ANALOG[m[1]]) return showAnalog(m[1]);
@@ -1310,7 +1312,7 @@ function route(){
   showHome();
 }
 const nb=s=>String(s).replace(/(\d) (?=\d{3})/g,'$1\u00A0');
-function crumb(t){$('#crumb').textContent=nb(t||'')}
+function crumb(t){const c=$('#crumb');c.textContent=nb(t||'');requestAnimationFrame(()=>{c.style.visibility=c.clientWidth<110&&c.scrollWidth>c.clientWidth&&!istHandy()?'hidden':''})}   // abgeschnittene Reste wie „S“ lieber weglassen
 function view(v){document.body.dataset.view=v}
 
 // Zusatzhefte (extra:1) liegen als Knopf unter Flo, nicht bei den vier Buchheften
@@ -2262,9 +2264,52 @@ let tippZeit=0;
 document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input.in')){clearTimeout(tippZeit);document.body.classList.add('tipp')}});
 document.addEventListener('focusout',()=>{clearTimeout(tippZeit);tippZeit=setTimeout(()=>{const x=document.activeElement;if(!x||!x.matches('input.in'))document.body.classList.remove('tipp')},400)});
 
+// ---------- Uhr mit Datum und Arbeitsphase (gemeinsame Vorlage für alle Apps, ohne Abhängigkeiten) ----------
+// stundeBauen({ort, vor, phasen}) hängt den Knopf in das Element ort (vor = Element, vor dem er stehen soll). Rückgabe: der Knopf.
+// Tippen öffnet die Auswahl. Das gewählte Zeichen erscheint kurz groß und steht danach klein neben der Uhr. Ohne Auswahl: nur Uhrzeit und Datum.
+// Die Phase gilt nur auf diesem Gerät und nur, bis das Fenster geschlossen wird (sessionStorage). Farben: --st-text, --st-grund am Knopf.
+const STUNDE=(()=>{
+  const kopf=(x,y,r,haut,haar)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${haut}"/><path d="M${x-r} ${y-r*.12}a${r} ${r} 0 0 1 ${2*r} 0q${-r*.5} ${-r*.42} ${-r} ${-r*.42}t${-r} ${r*.42}z" fill="${haar}"/>`;
+  const rumpf=(x,y,b,f)=>`<path d="M${x-b} ${y+b*1.15}v${-b*.35}a${b} ${b*.8} 0 0 1 ${2*b} 0v${b*.35}z" fill="${f}"/>`;
+  const H=['#f6d3ae','#c98f62','#f0c49a','#8d5a3b'],A=['#5a3a22','#2b211c','#d9a13b','#2b211c'];
+  const augen=(x,y,d)=>`<circle cx="${x-d}" cy="${y}" r="2.1" fill="#3a2a20"/><circle cx="${x+d}" cy="${y}" r="2.1" fill="#3a2a20"/>`;
+  const P={
+    stille:['Stille','Jedes Kind arbeitet allein. Niemand spricht.','#3f7fbf',kopf(32,31,17,H[0],A[0])+augen(32,31,6.5)+`<path d="M27.500 41.500h9" stroke="#a2503f" stroke-width="2.8" stroke-linecap="round"/><path d="M32 39v14" stroke="#a9714b" stroke-width="7.600" stroke-linecap="round"/><path d="M32 39v14" stroke="#fbe3c8" stroke-width="5.400" stroke-linecap="round"/><path d="M24 55q0-5 8-5t8 5v3q0 5-8 5t-8-5z" fill="#fbe3c8" stroke="#a9714b" stroke-width="1.200"/>`],
+    fluestern:['Flüstern','Sprecht so leise, dass euch nur das Kind neben euch hört.','#8a5fc0',kopf(24,33,16,H[1],A[1])+augen(24,33,6)+`<ellipse cx="30" cy="42" rx="2.6" ry="2" fill="#7d3b30"/><path d="M43 36q3 5 0 10M49 33q5 8 0 16" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/>`],
+    partner:['Partnerarbeit','Arbeitet zu zweit und sprecht leise.','#d9771e',rumpf(20,43,12,'#fff3d6')+rumpf(44,43,12,'#ffe08a')+kopf(20,31,10,H[2],A[2])+kopf(44,31,10,H[3],A[3])+`<path d="M25 7h14a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-4l-3 4-3-4h-4a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z" fill="#fff"/>`],
+    gruppe:['Gruppenarbeit','Arbeitet zusammen. Jedes Kind macht mit.','#3a9455',`<ellipse cx="32" cy="35" rx="15" ry="11" fill="#fff"/><rect x="26" y="31" width="12" height="8" rx="1.500" fill="#f6c43a"/>`+kopf(32,16,8,H[0],A[0])+kopf(11,34,8,H[1],A[1])+kopf(53,34,8,H[2],A[2])+kopf(32,53,8,H[3],A[3])],
+    zuhoeren:['Zuhören','Schaut nach vorne und hört gut zu.','#c2467c',kopf(35,32,17,H[2],A[2])+augen(38,31,6.5)+`<path d="M33 41q5 4 10 0" stroke="#a2503f" stroke-width="2.600" fill="none" stroke-linecap="round"/><path d="M20 42q-7-1-7-9t7-8q5 0 5 5 0 3-3 5t-2 7z" fill="${H[2]}" stroke="#b98a5e" stroke-width="1.500"/><path d="M8 26q-4 7 0 14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`],
+    aufraeumen:['Aufräumen','Räumt euren Platz auf. Jedes Kind hilft mit.','#2b8f93',`<path d="M23 17l6 12M41 14l-5 15" stroke-width="5" stroke-linecap="round" stroke="#f6c43a"/><path d="M41 14l-5 15" stroke-width="5" stroke-linecap="round" stroke="#ef8aa0"/><rect x="28" y="16" width="8" height="16" rx="1.500" fill="#fff"/><path d="M14 30h36l-4 20a4 4 0 0 1-4 3H22a4 4 0 0 1-4-3z" fill="#b9793f"/><path d="M12 28h40v6H12z" fill="#8a5630"/><path d="M26 41h12" stroke="#fff3d6" stroke-width="4" stroke-linecap="round"/>`]};
+  const bild=k=>`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="${P[k][2]}"/>${P[k][3]}</svg>`;
+  const css=`.st-uhr{border:0;background:var(--st-grund,rgba(8,24,20,.32));color:var(--st-text,#fff);font:inherit;border-radius:999px;display:inline-flex;align-items:center;gap:.55em;padding:3px 16px;min-height:44px;cursor:pointer;white-space:nowrap;flex:none;line-height:1.12;text-align:left;font-size:clamp(14px,1.15vw,20px)}
+.st-uhr[hidden]{display:none}.st-uhr b{display:block;font-size:1.18em;font-variant-numeric:tabular-nums}.st-uhr small{display:block;font-size:.8em;font-weight:400}
+.st-uhr.an{padding-left:4px}.st-uhr svg{width:2.5em;height:2.5em;flex:none;display:block;fill:revert;stroke:none}
+.st-wahl{position:fixed;z-index:60;background:#fff;color:#24301f;border-radius:24px;box-shadow:0 20px 50px -12px rgba(6,22,18,.6);padding:14px;display:grid;grid-template-columns:repeat(3,auto);gap:8px;max-width:calc(100vw - 24px)}
+.st-wahl button{border:3px solid transparent;background:none;border-radius:18px;padding:8px;font:inherit;font-weight:700;font-size:clamp(14px,1.1vw,20px);color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.st-wahl button:hover{background:#f1f4ee}.st-wahl button.an{border-color:#f6c43a;background:#fff8e2}.st-wahl svg{width:clamp(64px,6vw,104px);height:auto;display:block}.st-wahl .weg{grid-column:1/-1;flex-direction:row;justify-content:center;min-height:44px;background:#f1f4ee}
+.st-gross{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;background:rgba(10,24,20,.55);cursor:pointer}
+.st-gross div{background:#fff;color:#24301f;border-radius:36px;padding:clamp(20px,4vh,48px) clamp(24px,5vw,80px);text-align:center;max-width:min(88vw,900px)}.st-gross svg{width:min(34vh,50vw);height:auto;display:block;margin:0 auto 2vh}
+.st-gross b{display:block;font-size:clamp(30px,5vw,76px);line-height:1.1}.st-gross p{margin:.5em 0 0;font-size:clamp(18px,2vw,34px);line-height:1.3}
+@media(max-width:600px){.st-wahl{grid-template-columns:repeat(2,1fr)}}`;
+  const lies=()=>{try{const p=sessionStorage.getItem('stunde-phase');return P[p]?p:''}catch(e){return ''}},merk=p=>{try{p?sessionStorage.setItem('stunde-phase',p):sessionStorage.removeItem('stunde-phase')}catch(e){}};
+  return {P,bild,css,lies,merk}})();
+function stundeBauen({ort,vor=null,phasen=()=>true}){
+  if(!document.getElementById('st-css')){const s=document.createElement('style');s.id='st-css';s.textContent=STUNDE.css;document.head.appendChild(s)}
+  const k=document.createElement('button');k.type='button';k.className='st-uhr';k.id='stunde';ort.insertBefore(k,vor);let phase=STUNDE.lies(),alt='';
+  const mal=()=>{const d=new Date(),p=phasen()?phase:'',z=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),t=d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'}),neu=[p,z,t].join('|');if(neu===alt)return;alt=neu;
+    k.classList.toggle('an',!!p);k.innerHTML=(p?STUNDE.bild(p):'')+`<span><b>${z}</b><small>${p?STUNDE.P[p][0]:t}</small></span>`;k.setAttribute('aria-label',`${z} Uhr, ${t}${p?', '+STUNDE.P[p][0]:''}`);k.title=phasen()?t+' · Tippen: Arbeitsphase wählen':t};
+  const zu=()=>{const w=document.querySelector('.st-wahl');if(w)w.remove();document.removeEventListener('pointerdown',aussen,true)};
+  const aussen=e=>{if(!e.target.closest('.st-wahl,.st-uhr'))zu()};
+  const gross=()=>{const g=document.createElement('div');g.className='st-gross';g.innerHTML=`<div>${STUNDE.bild(phase)}<b>${STUNDE.P[phase][0]}</b><p>${STUNDE.P[phase][1]}</p></div>`;document.body.appendChild(g);const weg=()=>{clearTimeout(t);g.remove()},t=setTimeout(weg,5000);g.onclick=weg};
+  k.onclick=()=>{if(!phasen())return;if(document.querySelector('.st-wahl'))return zu();const w=document.createElement('div');w.className='st-wahl';
+    w.innerHTML=Object.keys(STUNDE.P).map(p=>`<button type="button" data-p="${p}" class="${p===phase?'an':''}">${STUNDE.bild(p)}${STUNDE.P[p][0]}</button>`).join('')+(phase?'<button type="button" class="weg" data-p="">Zeichen ausblenden</button>':'');document.body.appendChild(w);
+    const r=k.getBoundingClientRect();w.style.left=Math.max(12,Math.min(r.left,innerWidth-w.offsetWidth-12))+'px';if(r.top>innerHeight/2)w.style.bottom=innerHeight-r.top+8+'px';else w.style.top=r.bottom+8+'px';
+    w.querySelectorAll('button').forEach(b=>b.onclick=()=>{phase=b.dataset.p;STUNDE.merk(phase);zu();mal();if(phase)gross()});document.addEventListener('pointerdown',aussen,true)};
+  mal();setInterval(mal,2000);k.neu=mal;return k}
+
 // ---------- Aussehen, Aufbau, Einstellungen (#einstellungen) und Werkzeuge ----------
 // Alle Einstellungen liegen zusammen unter mm4-opt auf diesem Gerät. Der Abgleich mit den anderen Geräten steckt in abgleich.js.
-const OPT_STD={welt:'auto',akz:'auto',stil:'kraeftig',tafel:'weiss',seite:'links',leiste:'oben',schrift:'andika',gross:0,ruhig:0,ton:0,uhr:0,seiten:1,pad:'rechner',padan:1,start:'home',weiter:1,olymp:1,kiste:1,knobel:1,buch:1,buchbox:1,werk:1,dimm:0,team:['',''],namen:'',handy:'auto'};
+const OPT_STD={welt:'auto',akz:'auto',stil:'kraeftig',tafel:'weiss',seite:'links',leiste:'oben',schrift:'andika',gross:0,ruhig:0,ton:0,zeit:1,phase:1,glas:1,seiten:1,pad:'rechner',padan:1,start:'home',weiter:1,olymp:1,kiste:1,knobel:1,buch:1,buchbox:1,werk:1,dimm:0,team:['',''],namen:'',handy:'auto'};
 let OPT=Object.assign({},OPT_STD,_get('opt',{}));
 const WELTEN=[['dschungel','Dschungel'],['wasser','Unterwasser'],['eis','Eismeer'],['weltall','Weltall'],['savanne','Savanne'],['winter','Winterwald'],['schlicht','Schlicht']];
 const KWELT={faultier:'dschungel',seepferdchen:'wasser',robben:'eis'};
@@ -2283,7 +2328,7 @@ function lookAn(){const c=document.body.classList,t=(k,v)=>c.toggle(k,!!v),m=mod
   if(OPT.schrift!=='andika'&&!$('#schrift-'+OPT.schrift)){const l=document.createElement('link');l.id='schrift-'+OPT.schrift;l.rel='stylesheet';l.href=`https://fonts.googleapis.com/css2?family=${f[0]}:wght@400;700&display=swap`;l.onload=()=>document.fonts&&document.fonts.load(`700 20px ${f[1]}`).then(()=>fit());document.head.appendChild(l)}
   let d=$('#dimm');if(!d){d=document.createElement('div');d.id='dimm';document.body.appendChild(d)}d.style.opacity=OPT.dimm/100;
   const br=$('.top .branch');if(br&&FIG.branch)br.outerHTML=m?AST:FIG.branch;
-  const u=$('#uhrzeit');if(u)u.hidden=!OPT.uhr;const wz=$('#wzbtn');if(wz)wz.hidden=!OPT.werk;const kb=$('#kistebtn');if(kb)kb.hidden=!OPT.kiste}
+  const u=$('#stunde');if(u){u.hidden=!OPT.zeit;u.neu()}const wz=$('#wzbtn');if(wz)wz.hidden=!OPT.werk;const kb=$('#kistebtn');if(kb)kb.hidden=!OPT.kiste}
 const optSet=(k,v)=>{OPT[k]=v;_set('opt',OPT);lookAn();fit()};
 
 // ----- Teamnamen: ersetzt „Team Mini“ und „Team Max“ überall in der Anzeige -----
@@ -2297,7 +2342,7 @@ const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 function leisteBauen(){const s=(id,i,t)=>{const b=$(id);b.innerHTML=ico(i)+(t?`<span>${t}</span>`:'');if(!t)b.classList.add('rund')};
   s('#kistebtn','kiste','Spiele');s('#homebtn','home','Start');s('#sett','sett');s('#fs','fs');$('#fs').setAttribute('aria-label','Vollbild');$('#fs').title='Vollbild';$('#sett').setAttribute('aria-label','Einstellungen');
   const w=document.createElement('button');w.className='tb';w.id='wzbtn';w.innerHTML=ico('wz')+'<span>Werkzeuge</span>';$('#sett').before(w);w.onclick=wzMenu;
-  const u=document.createElement('span');u.className='uhrzeit';u.id='uhrzeit';$('#back').before(u);const z=()=>{u.textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})};z();setInterval(z,5000)}
+  stundeBauen({ort:$('.top'),vor:$('#branch')||$('.top .branch'),phasen:()=>OPT.phase})}
 
 // ----- Startseite im modernen Look -----
 const zuletzt=()=>{const z=_get('zuletzt-'+(klasse()||{}).id,null);return z&&TOPICS[z.t]?z:null};
@@ -2305,7 +2350,7 @@ function merkeOrt(h){const m=h.match(/^(?:u|t|spiel)-(.+?)(?:-\d+)?$/);if(!m)ret
 function homeModern(){view('home');setHeftColor();crumb('');
   say('Hallo, '+kname()+'! Ich bin <b>Flo</b>. Mini und Max rechnen heute mit uns. Wählt ein Heft aus.');
   const b=board(),h=new Date().getHours(),z=OPT.weiter&&zuletzt();
-  b.innerHTML=`<div class="hgruss"><div><h1>${h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend'}, ${kname()}!</h1><div class="hzeile"><p class="sub">${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</p>${z?`<button class="btn hweiter" data-go="${z.h}">▶ Weiter mit: ${nb(TOPICS[z.t].titel)}</button>`:''}</div></div><div class="duo">${FIG.mini}${FIG.max}</div></div>
+  b.innerHTML=`<div class="hgruss"><div><h1>${h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend'}, ${kname()}!</h1><div class="hzeile"><p class="sub">${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</p>${z?`<button class="btn hweiter" data-go="${z.h}">▶ Weiter mit: ${nb(TOPICS[z.t].titel)}</button>`:''}${OPT.glas&&glasDa()?`<button class="btn hweiter hglas" data-go="sternenglas">⭐ Sternenglas${glasZahl()===null?'':': '+glasZahl()+' von 25'}</button>`:''}</div></div><div class="duo">${FIG.mini}${FIG.max}</div></div>
    <div class="tiles hefte" style="--cols:2">${HEFTE.filter(h=>!h.extra).map(f=>`<div class="tw"><button class="tile big cover" style="--tc:${f.farbe}" data-go="heft-${f.id}">${HEFTBILD(f.id)}<b>${f.titel}</b><span>${f.themen.length} Themen</span></button></div>`).join('')}</div>`;
   bindGo(b);side((OPT.olymp?`<button class="olyside" data-go="olympia" title="Kopfrechenolympiade">${OLY_PODEST}<b>Kopfrechen&shy;olympiade</b></button>`:'')+(OPT.kiste?`<button class="olyside kxside" data-go="kiste" title="Spielekiste"><i>🎲</i><b>Spielekiste</b></button>`:'')+(OPT.knobel?XKNOPF():'')+BUCHBOX());bindGo($('#side'));fit()}
 
@@ -2327,9 +2372,9 @@ function toeneAn(){
 const namenListe=()=>OPT.namen.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);
 const wzZu=()=>{const m=$('#wzmenu');if(m)m.remove()};
 function wzMenu(){if($('#wzmenu'))return wzZu();const m=document.createElement('div');m.id='wzmenu';
-  m.innerHTML=[['stift','✏️','Auf die Tafel malen'],['uhr','⏱','Uhr stellen'],['kind','🙋','Kind ziehen']].map(([k,i,t])=>`<button data-k="${k}"><span>${i}</span>${t}</button>`).join('');document.body.appendChild(m);
+  m.innerHTML=[['stift','✏️','Auf die Tafel malen'],['uhr','⏱','Uhr stellen'],['kind','🙋','Kind ziehen'],['erklaer','🧮','Erklärtafel'],glasDa()&&['sternenglas','⭐','Sternenglas'],['landkarte','🗺️','Lernlandkarte']].filter(Boolean).map(([k,i,t])=>`<button data-k="${k}"><span>${i}</span>${t}</button>`).join('');document.body.appendChild(m);
   const r=$('#wzbtn').getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-m.offsetWidth-12)+'px';if(r.top>innerHeight/2)m.style.bottom=innerHeight-r.top+8+'px';else m.style.top=r.bottom+8+'px';
-  $$('button',m).forEach(b=>b.onclick=()=>{wzZu();({stift:wzStift,uhr:wzUhr,kind:wzKind})[b.dataset.k]()});
+  $$('button',m).forEach(b=>b.onclick=()=>{wzZu();const f={stift:wzStift,uhr:wzUhr,kind:wzKind}[b.dataset.k];if(f)f();else location.hash=b.dataset.k});
   setTimeout(()=>document.addEventListener('pointerdown',function z(e){if(!e.target.closest('#wzmenu,#wzbtn')){wzZu()}document.removeEventListener('pointerdown',z)}),0)}
 function wzFenster(id,titel,x){let w=$('#'+id);if(w)return null;w=document.createElement('div');w.className='wz';w.id=id;w.innerHTML=`<header><span>${titel}</span><button aria-label="Schließen">×</button></header><div class="wzi"></div>`;document.body.appendChild(w);
   w.style.right=x+'px';w.style.top='90px';const h=$('header',w);
@@ -2377,17 +2422,17 @@ function showSettings(){view('heft');setHeftColor();crumb('Einstellungen');const
      <div class="es-2"><div><h3>Leiste mit den Knöpfen</h3>${wahl('leiste',[['oben','Oben'],['unten','Unten']])}<p class="sub" style="font-size:.84em">Unten kommen auch kleine Kinder gut dran.</p></div>
      <div><h3>Zahlentastatur</h3>${wahl('pad',[['rechner','7 8 9 oben'],['telefon','1 2 3 oben']])}</div>
      ${schalter('padan','Zahlentastatur zeigen','Ausschalten, wenn ihr eine echte Tastatur habt.')}${schalter('gross','Große Schrift','Folien wachsen, solange alles auf die Tafel passt.')}
-     ${schalter('seiten','Buchseiten auf den Kacheln','Zeigt zum Beispiel „S. 16“.')}${schalter('uhr','Uhrzeit in der Leiste','')}
+     ${schalter('seiten','Buchseiten auf den Kacheln','Zeigt zum Beispiel „S. 16“.')}${schalter('zeit','Uhrzeit und Datum in der Ecke','')}
      ${schalter('olymp','Kopfrechenolympiade auf der Startseite','')}${schalter('kiste','Spielekiste zeigen','')}${schalter('knobel','Knobeln und Forschen auf der Startseite','')}${buchDort?schalter('buch','Buch-Modus','Verlinkt unten in jedem Thema die passende Buchseite.')+schalter('buchbox','Bücher auf der Startseite',''):''}</div>`,
    unterricht:()=>`<div class="es-2"><div><h3>Töne bei richtig und falsch</h3>${wahl('ton',[[0,'Aus'],[1,'Leise'],[2,'Laut']])}</div>
      <div><h3>Beim Öffnen der App</h3>${wahl('start',[['home','Startseite'],['weiter','Letztes Thema']])}</div>
      ${schalter('weiter','„Weiter mit …“ auf der Startseite','Führt zum Thema, das zuletzt dran war.')}${schalter('ruhig','Bewegungen und Konfetti','Ausschalten, wenn es ruhiger sein soll.',1)}
-     ${schalter('werk','Werkzeuge in der Leiste','Stift, Uhr und Kind ziehen.')}<div><h3>Tafel abdunkeln</h3><input id="es-dimm" type="range" min="0" max="50" step="5" value="${OPT.dimm}" aria-label="Tafel abdunkeln"></div>
+     ${schalter('werk','Werkzeuge in der Leiste','Stift, Uhr, Kind ziehen, Erklärtafel und mehr.')}${glasDa()?schalter('glas','Sternenglas auf der Startseite','Zeigt, wie viele Sterne schon im Glas sind.'):''}${schalter('phase','Arbeitsphasen','Tippt oben auf die Uhr: Stille, Flüstern, Partner- oder Gruppenarbeit.')}<div><h3>Tafel abdunkeln</h3><input id="es-dimm" type="range" min="0" max="50" step="5" value="${OPT.dimm}" aria-label="Tafel abdunkeln"></div>
      <div><h3>Namen der zwei Teams</h3><p style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input id="es-t0" type="text" maxlength="16" placeholder="z. B. Team Blau"><input id="es-t1" type="text" maxlength="16" placeholder="z. B. Team Rot"></p></div>
      <div><h3>Namen der Kinder</h3><textarea id="es-namen" rows="3" placeholder="Mit Komma trennen. Dann zieht „Kind ziehen“ Namen statt Nummern."></textarea><p class="sub" style="font-size:.84em">${typeof abglAn==='function'&&abglAn()?'Die Namen erscheinen auf allen Geräten dieser Lehrkraft. Am besten nur Vornamen.':'Die Namen bleiben nur auf diesem Gerät.'}</p></div></div>`,
    rekorde:()=>'<div class="sett"></div>',reset:()=>'<div class="sett"></div>',technik:()=>'<div class="sett"></div>'};
   const draw=()=>{const t=TABS.find(x=>x[0]===esTab)||TABS[0];esTab=t[0];say(t[2]);
-    b.innerHTML=`<div class="es"><div class="es-tabs"><h2>Einstellungen</h2>${TABS.map(([k,n])=>`<button data-tab="${k}" class="${k===esTab?'on':''}">${n}</button>`).join('')}<button class="btn sm" data-a="std" style="margin-top:auto;align-self:flex-start">Aussehen zurücksetzen</button></div><div class="es-in">${S[esTab]()}</div></div>`;
+    b.innerHTML=`<div class="es"><div class="es-tabs"><h2>Einstellungen</h2>${TABS.map(([k,n])=>`<button data-tab="${k}" class="${k===esTab?'on':''}">${n}</button>`).join('')}${typeof abglAdmin==='function'&&abglAdmin()?'<a class="es-adm" href="admin" target="_blank" rel="noopener">🔑 Admin-Bereich</a>':''}<button class="btn sm" data-a="std" style="margin-top:auto;align-self:flex-start">Aussehen zurücksetzen</button></div><div class="es-in">${S[esTab]()}</div></div>`;
     $$('[data-tab]',b).forEach(x=>x.onclick=()=>{esTab=x.dataset.tab;draw()});
     $('[data-a=std]',b).onclick=()=>{OPT=Object.assign({},OPT_STD,{team:OPT.team,namen:OPT.namen});_set('opt',OPT);lookAn();draw()};
     $$('[data-o]',b).forEach(x=>x.onclick=()=>{const v=x.dataset.v;if(!modern()&&['welt','akz','tafel'].includes(x.dataset.o))OPT.stil='kraeftig';optSet(x.dataset.o,/^\d$/.test(v)?+v:v);draw();if(x.dataset.o==='ton')ton('ok')});
@@ -4839,8 +4884,9 @@ function showOlympia(k,kid){
         if(S.screen==='ende')draw()})}};
 
   // ---- Spiel ----
-  const play=()=>{const kat=S.kat,kc=olyKat(kat),seen=new Set();let p=0,f=0,t=OLY_DAUER,cur=null,inp='',lock=false;S.screen='spiel';S.saved=false;S.msg='';S.hl=null;
-    const next=()=>{let x,i=0;do{x=olyTask(kat)}while(seen.has(x.q)&&i++<40);seen.add(x.q);cur=x;inp='';upd()};
+  const play=()=>{const M=[];let seit=0,fehl=0;const merk=ok=>{const m=/^(\d+) ([·:]) (\d+)$/.exec(cur?cur.q:'');if(!m||!ok&&!fehl)return;const a=+m[1],b=+m[3];M.push([m[2]==='·'?`m${Math.min(a,b)}-${Math.max(a,b)}`:`d${b}-${a/b}`,ok&&!fehl?1:0,ok?Math.min(60000,Date.now()-seit):0])};
+    const kat=S.kat,kc=olyKat(kat),seen=new Set();let p=0,f=0,t=OLY_DAUER,cur=null,inp='',lock=false;S.screen='spiel';S.saved=false;S.msg='';S.hl=null;
+    const next=()=>{let x,i=0;do{x=olyTask(kat)}while(seen.has(x.q)&&i++<40);seen.add(x.q);cur=x;inp='';seit=Date.now();fehl=0;upd()};
     el.innerHTML=`<div class="olyspiel" style="--kc:${kc.c}"><div class="olyinfo"><span class="olyzeit">⏱ <b id="olyt">${olyUhr(t)}</b></span><span class="olyd">${kc.n}</span><span class="olyscore">✔ <b id="olys">0</b></span></div>
       <div class="olytbar"><i id="olytb"></i></div>
       <div class="olyauf" id="olyauf"><span id="olyq">3</span></div>
@@ -4848,9 +4894,9 @@ function showOlympia(k,kid){
       ${kid?'':'<button class="olybtn hell sm olyabbr" data-a="abbruch">Abbrechen</button>'}</div>`;
     const q=$('#olyq',el),auf=$('#olyauf',el);
     const upd=()=>{q.innerHTML=`${cur.q} = <span class="olyin${inp?'':' leer'}">${inp||'?'}</span>`};
-    const wrong=()=>{f++;lock=true;auf.classList.add('falsch');setTimeout(()=>{auf.classList.remove('falsch');inp='';lock=false;if(cur)upd()},450)};
+    const wrong=()=>{f++;fehl++;lock=true;auf.classList.add('falsch');setTimeout(()=>{auf.classList.remove('falsch');inp='';lock=false;if(cur)upd()},450)};
     const check=(force)=>{if(!cur||lock||!inp)return;const v=+inp,L=String(cur.a).length;
-      if(v===cur.a){p++;$('#olys',el).textContent=p;auf.classList.remove('gut');void auf.offsetWidth;auf.classList.add('gut');next()}
+      if(v===cur.a){merk(1);p++;$('#olys',el).textContent=p;auf.classList.remove('gut');void auf.offsetWidth;auf.classList.add('gut');next()}
       else if(force||inp.length>=L)wrong();else upd()};
     const key=z=>{if(!cur||lock)return;if(z==='⌫'){inp=inp.slice(0,-1);return upd()}if(z==='✓')return check(true);if(inp.length>=3)return;inp+=z;check(false)};
     $$('[data-z]',el).forEach(b=>b.onpointerdown=e=>{e.preventDefault();key(b.dataset.z)});
@@ -4861,7 +4907,7 @@ function showOlympia(k,kid){
     const cd=()=>{if(S.screen!=='spiel')return;if(c>0){q.textContent=c;c--;S.timer=setTimeout(cd,700);return}
       next();const t0=Date.now();
       S.iv=setInterval(()=>{const rest=Math.max(0,OLY_DAUER-(Date.now()-t0)/1000);$('#olyt',el).textContent=olyUhr(Math.ceil(rest));tb.style.width=(rest/OLY_DAUER*100)+'%';
-        if(rest<=0){stopOly();cur=null;S.res={p,f};S.screen='ende';draw()}},100)};
+        if(rest<=0){stopOly();merk(0);if(M.length&&!G)olyRuf({kl:k,karte:M});cur=null;S.res={p,f};S.screen='ende';draw()}},100)};
     cd()};
   const stopOly=()=>{clearInterval(S.iv);clearTimeout(S.timer)};
   S.stop=stopOly;
