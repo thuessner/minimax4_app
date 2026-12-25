@@ -883,6 +883,12 @@ body.m .tiles.vmany .tile:not(.wtile):not(.soon)>span{margin:0;white-space:nowra
 body.m .tiles.vmany .tile:not(.wtile):has(>span)>.bseite{padding-left:4px;padding-right:4px;margin-left:0;letter-spacing:-.02em;font-size:clamp(9.5px,min(.84vw,1.5vh),17px)}
 body.m .tiles.vmany{--fs:.66}body.m .tiles.vmany .tile:not(.wtile)>b{letter-spacing:-.012em}
 body.m .tiles.vmany .achip{transform:translate(5px,-5px) scale(.82);transform-origin:100% 0}
+/* Lehrkraft wählen (abgleich.js) */
+.lkw{flex-wrap:wrap;margin:4vh 0 3vh}.lkw .kl{flex:0 1 auto;aspect-ratio:auto;min-width:220px;min-height:96px;padding:14px 26px}.lkf{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.lkf input{font:inherit;font-size:20px;padding:8px 16px;border:2px solid #7d8f84;border-radius:14px;width:min(100%,320px)}.lkm{text-align:center;max-width:44em;margin:18px auto}
+.rkp{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rkp select{font:inherit;font-size:18px;padding:8px 12px;border:2px solid #c3cbc6;border-radius:12px;background:#fff}
+.rkw{flex-wrap:wrap}.azl{columns:2 420px;column-gap:28px;overflow:auto}.azl section{break-inside:avoid;margin-bottom:18px}.azl h3{margin:0 0 6px}.azl ul{list-style:none;margin:0;padding:0}
+.azl li{display:flex;gap:12px;align-items:center;padding:7px 4px;border-bottom:1px solid #dfe6e1;font-size:clamp(17px,1.5vw,24px)}.azl li span{flex:1}.azl li em{font-style:normal;opacity:.75}
 
 /* ===== Handy-Ansicht (body.h, handy.js) ===== Die Seite rollt, alles steht untereinander, das Hauptmenü ist unten. */
 #hbar{display:none}
@@ -1287,10 +1293,12 @@ function route(){
   closeOlympia();
   {const o=board(),n=o.cloneNode(false);n.removeAttribute('style');delete n.dataset.gz;o.replaceWith(n)} // neue Tafel je Seite: verspätete Züge eines verlassenen Spiels landen nicht mehr auf der nächsten Seite
   if(!/^buch(-|$)/.test(h))buchZurueck=h;setBack(h);stiftWeg();wzZu();merkeOrt(h);handyOrt();buchLink(h);
+  if(typeof abglFrage==='function'&&(h==='lehrer'||abglFrage(h))) return showLehrer();
   if(h==='klasse'||!klasse()) return showKlasse();
   if(h==='einstellungen') return showSettings();
   if(/^buch(-|$)/.test(h)) return showBuch(h);
   if((m=h.match(/^druck-(.+)-(\d+|w)-([1-5])(?:-([smt]))?$/))&&TOPICS[m[1]]&&TOPICS[m[1]].parts&&(m[2]==='w'||TOPICS[m[1]].parts[+m[2]])&&typeof showDruck==='function') return showDruck(m[1],m[2]==='w'?'w':+m[2],+m[3],m[4]||'');
+  if(h==='allzeit'&&rekServer) return showAllzeit();
   if(h==='kiste') return showKiste();
   if((m=h.match(/^kiste-(.+)$/))&&KISTE.some(x=>x.id===m[1])) return showKisteSpiel(m[1]);
   if((m=h.match(/^klassenspiel-(.+)$/))&&ANALOG[m[1]]) return showAnalog(m[1]);
@@ -1701,14 +1709,14 @@ function boot(){
   buildParts();makeWdh();
   $('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
   $('#homebtn').onclick=()=>{location.hash='home'};$('#kistebtn').onclick=()=>{location.hash='kiste'};
-  $('#sett').onclick=()=>{location.hash='einstellungen'};cloudLoad();
+  $('#sett').onclick=()=>{location.hash='einstellungen'};if(rekServer===false)cloudLoad();
   $('#fs').onclick=toggleFs;$('#fsx').onclick=toggleFs;
   const syncFs=()=>{const on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('#fs').title=on?'Vollbild aus':'Vollbild'};
   document.addEventListener('fullscreenchange',()=>{syncFs();setTimeout(fit,100)});document.addEventListener('webkitfullscreenchange',()=>{syncFs();setTimeout(fit,100)});
   addEventListener('keydown',e=>{if(document.body.dataset.view!=='slide'||(e.target.matches&&e.target.matches('input')))return;if(e.key==='ArrowRight'||e.key==='PageDown')go(1);if(e.key==='ArrowLeft'||e.key==='PageUp')go(-1)});
   addEventListener('hashchange',route);addEventListener('resize',()=>{if(istHandy()!==document.body.classList.contains('h'))lookAn();fit()});
   if(!location.hash&&!OLY_KID&&OPT.start==='weiter'&&zuletzt())history.replaceState(null,'','#'+zuletzt().h);
-  route();if(!OLY_KID)buchSuchen();
+  route();if(!OLY_KID)buchSuchen();if(!OLY_KID&&typeof abglStart==='function')abglStart();
 }
 
 // ===== Mitmach-Folien: Eingabefelder, Zahlentastatur, Tipps in Flos Sprechblase =====
@@ -2013,7 +2021,7 @@ SL.folgen=(s,b)=>{let rows;const draw=()=>{rows=s.gen();let ord=1;
 // Gespeichert werden alle Schlüssel mit Präfix in CLOUD_KEYS (z. B. 'rek-<thema>' = Klassenrekord), getrennt je Klasse.
 // Die Klasse wird einmal pro Gerät gewählt (localStorage mm4-klasse) und bleibt dort gespeichert.
 // Ablauf: lokal sofort, dazu im Hintergrund an die Web-App (app = minimax4-<klasse>). Beim Start Abgleich (Rekorde: der höhere gewinnt).
-const CLOUD_URL='https://script.google.com/macros/s/AKfycbwG95ndHeX0bddPx7lKqR22IKmig9fdLIlfVFskBH_rB5aR5h1IEXhzwMbrf6_KDEGW/exec';   // <- hier die Web-App-URL (https://script.google.com/macros/s/…/exec) eintragen
+const CLOUD_URL='';   // <- hier die Web-App-URL (https://script.google.com/macros/s/…/exec) eintragen
 const KLASSEN=[{id:'faultier',n:'Faultierklasse',i:'🦥'},{id:'robben',n:'Robbenklasse',i:'🦭'},{id:'seepferdchen',n:'Seepferdchenklasse',i:'🌊'}];
 const CLOUD_KEYS=[/^rek-/];
 // Kopfrechenolympiade per QR-Code (#olympia-<klasse>): dieser Tab zeigt nur noch die Olympiade dieser Klasse
@@ -2030,13 +2038,15 @@ const kname=()=>(klasse()||KLASSEN[0]).n;
 const kk=k=>(klasse()?klasse().id:'ohne')+'|'+k;       // lokaler Schlüssel je Klasse
 const cloudApp=()=>'minimax4-'+(klasse()?klasse().id:'ohne');
 const cloudUrl=()=>_get('cloudurl','')||CLOUD_URL;
+// In der App mit Passwort liegen die Rekorde bei Cloudflare (abgleich.js, rekServer=true). Google dient dort nur noch der einmaligen Übernahme. Die Kopfrechenolympiade liegt immer dort, siehe olympia.js.
+let rekServer=OLY_KID||typeof abglRekSend!=='function'?false:null;   // null = noch nicht bekannt, bis dahin nur auf dem Gerät
 let cloudState='aus';  // aus | ok | fehler | laedt
 store.get=(k,d)=>_get(cloudKey(k)?kk(k):k,d);
 store.set=(k,v)=>{if(!cloudKey(k))return _set(k,v);_set(kk(k),v);cloudSend({action:'set',key:k,value:JSON.stringify(v)})};
-function cloudSend(o){const u=cloudUrl();if(!u)return Promise.resolve(null);o.app=cloudApp();
+function cloudSend(o){if(rekServer!==false)return rekServer?abglRekSend(o):Promise.resolve(null);const u=cloudUrl();if(!u)return Promise.resolve(null);o.app=cloudApp();
   // text/plain = "einfache" Anfrage, dadurch kein CORS-Vorabcheck bei Google
   return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(r=>r.json()).then(j=>{cloudState=j&&j.ok?'ok':'fehler';return j}).catch(()=>{cloudState='fehler';return null})}
-function cloudLoad(){const u=cloudUrl();if(!u){cloudState='aus';return Promise.resolve()}cloudState='laedt';
+function cloudLoad(){if(rekServer!==false)return rekServer?abglRekLade():Promise.resolve();const u=cloudUrl();if(!u){cloudState='aus';return Promise.resolve()}cloudState='laedt';
   return fetch(u+(u.includes('?')?'&':'?')+'app='+cloudApp()+'&action=list').then(r=>r.json()).then(j=>{
     if(!j||!j.ok)throw 0;cloudState='ok';const data=j.data||{};
     Object.keys(data).forEach(k=>{if(!cloudKey(k))return;let v;try{v=JSON.parse(data[k])}catch(e){return}
@@ -2047,22 +2057,22 @@ function cloudLoad(){const u=cloudUrl();if(!u){cloudState='aus';return Promise.r
   }).catch(()=>{cloudState='fehler'})}
 function localKeys(){const a=[],pre='mm4-'+kk('');try{for(let i=0;i<localStorage.length;i++){const lk=localStorage.key(i);if(lk&&lk.startsWith(pre)&&cloudKey(lk.slice(pre.length)))a.push(lk.slice(pre.length))}}catch(e){}return a.sort()}
 
-// ---------- Einstellungen: Reiter „Klasse und Rekorde“ und „Verbindung“ (Rahmen: look.js) ----------
+// ---------- Einstellungen: Reiter „Klasse und Rekorde“, „Zurücksetzen“ und „Verbindung“ (Rahmen: look.js) ----------
 function settAdmin(b,teil){
   let frage=false,msg='';
   const name=k=>{const id=k.replace(/^rek-/,'');const t=TOPICS[id];return t?(t.titel||id):id};
   const draw=()=>{const ks=localKeys(),u=cloudUrl();
     const st={aus:'⚪ nicht verbunden (nur auf diesem Gerät)',ok:'🟢 verbunden mit Google',fehler:'🔴 Verbindung fehlgeschlagen',laedt:'🟡 lädt …'}[cloudState];
     if(!b.isConnected)return;
-    b.innerHTML=teil==='rekorde'?`<h3>Klasse an diesem Gerät</h3><p>${klasse()?klasse().i+' <b>'+klasse().n+'</b>':'noch keine gewählt'} <button class="btn sm" data-go="klasse">Klasse wechseln</button></p>
-      <h3>Rekorde der ${kname()}</h3>
+    b.innerHTML=teil==='reset'?`${rekPlan?rekSettHtml(frage):'<p class="sub">Keine Verbindung.</p>'}${msg?`<p class="sub" role="status">${msg}</p>`:''}`:teil==='rekorde'?`${typeof abglInfo==='function'?abglInfo():''}<h3>Klasse an diesem Gerät</h3><p>${klasse()?klasse().i+' <b>'+klasse().n+'</b>':'noch keine gewählt'} <button class="btn sm" data-go="klasse">Klasse wechseln</button></p>
+      <h3>Rekorde der ${kname()}</h3>${rekServer?'<p><button class="btn sm" data-go="allzeit">🏆 Allzeit-Rekorde ansehen</button></p>':''}
       ${ks.length?`<div class="rekw"><table class="rek">${ks.map(k=>{const s=kisteRek(k)||[name(k),store.get(k,0)];return `<tr><td>${s[0]}</td><td><b>${s[1]}</b></td></tr>`}).join('')}</table></div>`:'<p class="sub">Noch keine Rekorde gespeichert.</p>'}
-      <h3>Zurücksetzen</h3>
+${rekServer?'':`<h3>Zurücksetzen</h3>
       ${frage?`<p><b>Wirklich alle Rekorde der ${kname()} löschen${u?' (auch in der Google Cloud)':''}?</b> Das kann man nicht rückgängig machen.</p>
         <p><button class="btn main" data-s="ja" style="background:#c0392b;border-color:#c0392b">Ja, alles löschen</button> <button class="btn" data-s="nein">Abbrechen</button></p>`
-        :`<p><button class="btn" data-s="reset">🗑 Rekorde der ${kname()} löschen</button></p>`}
+        :`<p><button class="btn" data-s="reset">🗑 Rekorde der ${kname()} löschen</button></p>`}`}
       ${msg?`<p class="sub">${msg}</p>`:''}`
-     :`<h3>Speicher in der Google Cloud</h3><p>Status: ${st}</p>
+     :`${rekServer?`<h3>Rekorde</h3><p>Status: ${st.replace('Google','dem Speicher hinter dem Passwort')}</p>`:''}<h3>${rekServer?'Alter Google-Speicher (nur noch zum Übernehmen alter Rekorde)':'Speicher in der Google Cloud'}</h3>${rekServer?'':`<p>Status: ${st}</p>`}
       <p><input id="curl" type="url" placeholder="Web-App-URL (https://script.google.com/macros/s/…/exec)" value="${store.get('cloudurl','')}" style="width:100%;font-size:16px;padding:6px"></p>
       <p><button class="btn" data-s="url">URL speichern und verbinden</button> ${CLOUD_URL?'<small>(leer lassen = fest eingebaute URL)</small>':''}</p>
       <h3>Kopfrechenolympiade (QR-Code)</h3><p class="sub">Adresse, die die Kinder mit dem QR-Code ohne Passwort öffnen. Leer = ${OLY_ADRESSE}</p>
@@ -2070,14 +2080,15 @@ function settAdmin(b,teil){
       <p><button class="btn" data-s="qr">Adresse speichern</button></p>
       ${buchDort?'<h3>Passwort</h3><p>Dieses Gerät ist angemeldet. <a class="btn sm" href="abmelden">Abmelden</a></p>':''}
       ${msg?`<p class="sub">${msg}</p>`:''}`;
-    $$('[data-s]',b).forEach(x=>x.onclick=()=>act(x.dataset.s));bindGo(b);fit()};
+    $$('[data-s]',b).forEach(x=>x.onclick=()=>act(x.dataset.s));if($('#rk-tag',b))rekSettAn(b,t=>{msg=t;frage=false;draw()});bindGo(b);fit()};
   const act=a=>{
     if(a==='url'){_set('cloudurl',$('#curl',b).value.trim());msg='';draw();cloudLoad().then(()=>{msg=cloudState==='ok'?'Verbunden, Rekorde abgeglichen.':cloudState==='aus'?'':'Keine Verbindung. Stimmt die URL?';draw()});return}
     if(a==='qr'){_set('qrurl',$('#qrurl',b).value.trim());msg='Adresse für den QR-Code gespeichert.';return draw()}
     if(a==='reset'){frage=true;msg='';return draw()}
     if(a==='nein'){frage=false;return draw()}
+    if(a==='ja'&&rekServer){frage=false;msg='Einen Moment …';draw();return cloudSend({action:'reset'}).then(j=>{msg=j?'Zurückgesetzt. '+rekTxt:'Keine Verbindung, es wurde nichts gelöscht.';draw()})}
     if(a==='ja'){frage=false;localKeys().forEach(k=>{try{localStorage.removeItem('mm4-'+kk(k))}catch(e){}});
-      if(cloudUrl()){msg='Lösche …';draw();cloudSend({action:'reset',prefix:'rek-'}).then(j=>{msg=j&&j.ok?'Alle Rekorde gelöscht (auch in der Cloud).':'Auf diesem Gerät gelöscht, in der Cloud leider nicht (keine Verbindung).';draw()})}
+      if(cloudUrl()){msg='Lösche …';draw();cloudSend({action:'reset',prefix:'rek-'}).then(j=>{msg=j&&j.ok?'Alle Rekorde gelöscht.':'Auf diesem Gerät gelöscht, in der Cloud leider nicht (keine Verbindung).';draw()})}
       else{msg='Alle Rekorde gelöscht.';draw()}}};
   draw();cloudLoad().then(draw)}
 
@@ -2252,7 +2263,7 @@ document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('i
 document.addEventListener('focusout',()=>{clearTimeout(tippZeit);tippZeit=setTimeout(()=>{const x=document.activeElement;if(!x||!x.matches('input.in'))document.body.classList.remove('tipp')},400)});
 
 // ---------- Aussehen, Aufbau, Einstellungen (#einstellungen) und Werkzeuge ----------
-// Alle Einstellungen liegen zusammen unter mm4-opt auf diesem Gerät (nicht in der Cloud, Rekorde bleiben unberührt).
+// Alle Einstellungen liegen zusammen unter mm4-opt auf diesem Gerät. Der Abgleich mit den anderen Geräten steckt in abgleich.js.
 const OPT_STD={welt:'auto',akz:'auto',stil:'kraeftig',tafel:'weiss',seite:'links',leiste:'oben',schrift:'andika',gross:0,ruhig:0,ton:0,uhr:0,seiten:1,pad:'rechner',padan:1,start:'home',weiter:1,olymp:1,kiste:1,knobel:1,buch:1,buchbox:1,werk:1,dimm:0,team:['',''],namen:'',handy:'auto'};
 let OPT=Object.assign({},OPT_STD,_get('opt',{}));
 const WELTEN=[['dschungel','Dschungel'],['wasser','Unterwasser'],['eis','Eismeer'],['weltall','Weltall'],['savanne','Savanne'],['winter','Winterwald'],['schlicht','Schlicht']];
@@ -2350,7 +2361,7 @@ function wzStift(){if(document.body.dataset.view==='buch'&&typeof buchDa!=='unde
 // ----- Einstellungen -----
 let esTab='look';
 function showSettings(){view('heft');setHeftColor();crumb('Einstellungen');const b=board();
-  const TABS=[['look','Aussehen','Sucht euch eine Farbwelt aus. Ihr seht sofort, wie es wirkt.'],['bau','Aufbau','Hier bestimmt ihr, was wo steht. Probiert es ruhig aus!'],['unterricht','Im Unterricht','Praktische Dinge für die Stunde: Töne, Teamnamen und Werkzeuge.'],['rekorde','Klasse und Rekorde','Hier könnt ihr die Klasse wechseln und die Rekorde ansehen.'],['technik','Verbindung','Hier geht es um die Technik: Google Cloud und QR-Code.']];
+  const TABS=[['look','Aussehen','Sucht euch eine Farbwelt aus. Ihr seht sofort, wie es wirkt.'],['bau','Aufbau','Hier bestimmt ihr, was wo steht. Probiert es ruhig aus!'],['unterricht','Im Unterricht','Praktische Dinge für die Stunde: Töne, Teamnamen und Werkzeuge.'],['rekorde','Klasse und Rekorde','Hier könnt ihr die Klasse wechseln und die Rekorde ansehen.'],...(rekServer?[['reset','Zurücksetzen','Hier fangen die Rekorde neu an. Ihr sucht aus, welche.']]:[]),['technik','Verbindung','Hier geht es um die Technik: Google Cloud und QR-Code.']];
   const schalter=(k,t,s,inv)=>`<button class="es-s ${(inv?!OPT[k]:OPT[k])?'on':''}" data-t="${k}" role="switch" aria-checked="${!!(inv?!OPT[k]:OPT[k])}"><i></i><span>${t}</span><small>${s||''}</small></button>`;
   const wahl=(k,L)=>`<div class="toggle">${L.map(([v,n])=>`<button data-o="${k}" data-v="${v}" class="${String(OPT[k])===String(v)?'on':''}">${n}</button>`).join('')}</div>`;
   const karte=(k,v,n,bild)=>`<button data-o="${k}" data-v="${v}" class="${String(OPT[k])===String(v)?'on':''}">${bild}<b>${n}</b></button>`;
@@ -2373,9 +2384,9 @@ function showSettings(){view('heft');setHeftColor();crumb('Einstellungen');const
      ${schalter('weiter','„Weiter mit …“ auf der Startseite','Führt zum Thema, das zuletzt dran war.')}${schalter('ruhig','Bewegungen und Konfetti','Ausschalten, wenn es ruhiger sein soll.',1)}
      ${schalter('werk','Werkzeuge in der Leiste','Stift, Uhr und Kind ziehen.')}<div><h3>Tafel abdunkeln</h3><input id="es-dimm" type="range" min="0" max="50" step="5" value="${OPT.dimm}" aria-label="Tafel abdunkeln"></div>
      <div><h3>Namen der zwei Teams</h3><p style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><input id="es-t0" type="text" maxlength="16" placeholder="z. B. Team Blau"><input id="es-t1" type="text" maxlength="16" placeholder="z. B. Team Rot"></p></div>
-     <div><h3>Namen der Kinder</h3><textarea id="es-namen" rows="3" placeholder="Mit Komma trennen. Dann zieht „Kind ziehen“ Namen statt Nummern."></textarea><p class="sub" style="font-size:.84em">Die Namen bleiben nur auf diesem Gerät.</p></div></div>`,
-   rekorde:()=>'<div class="sett"></div>',technik:()=>'<div class="sett"></div>'};
-  const draw=()=>{const t=TABS.find(x=>x[0]===esTab);say(t[2]);
+     <div><h3>Namen der Kinder</h3><textarea id="es-namen" rows="3" placeholder="Mit Komma trennen. Dann zieht „Kind ziehen“ Namen statt Nummern."></textarea><p class="sub" style="font-size:.84em">${typeof abglAn==='function'&&abglAn()?'Die Namen erscheinen auf allen Geräten dieser Lehrkraft. Am besten nur Vornamen.':'Die Namen bleiben nur auf diesem Gerät.'}</p></div></div>`,
+   rekorde:()=>'<div class="sett"></div>',reset:()=>'<div class="sett"></div>',technik:()=>'<div class="sett"></div>'};
+  const draw=()=>{const t=TABS.find(x=>x[0]===esTab)||TABS[0];esTab=t[0];say(t[2]);
     b.innerHTML=`<div class="es"><div class="es-tabs"><h2>Einstellungen</h2>${TABS.map(([k,n])=>`<button data-tab="${k}" class="${k===esTab?'on':''}">${n}</button>`).join('')}<button class="btn sm" data-a="std" style="margin-top:auto;align-self:flex-start">Aussehen zurücksetzen</button></div><div class="es-in">${S[esTab]()}</div></div>`;
     $$('[data-tab]',b).forEach(x=>x.onclick=()=>{esTab=x.dataset.tab;draw()});
     $('[data-a=std]',b).onclick=()=>{OPT=Object.assign({},OPT_STD,{team:OPT.team,namen:OPT.namen});_set('opt',OPT);lookAn();draw()};
@@ -4679,9 +4690,10 @@ var qrcode = function() {
 // ---------- Kopfrechenolympiade (#olympia = Tafel, #olympia-<klasse> = QR-Code für die Kinder) ----------
 // Kinder (QR-Code): nur die Olympiade, kein Weg zurück in die App (bleibt für diesen Tab gesperrt, sessionStorage).
 // Tafel (Treppchen auf der Startseite): Olympiade + QR-Code + Zurück-Knopf.
-// Bestenliste je Klasse in Timos Apps-Script (app = minimax4-<klasse>, Schlüssel oly-<kategorie>-<id>, je Eintrag ein Schlüssel).
-// Löschen nutzt die vorhandene Aktion "reset" mit dem vollen Schlüssel als Präfix (ids gleich lang → trifft genau einen Eintrag).
-const OLY_PW='Jojo';             // Admin-Passwort (Timos Wunsch, steht absichtlich hier)
+// Bestenliste je Klasse im Worker der App (sperre/worker/olympia.js): unter /oly kann jeder lesen und ein Ergebnis eintragen, mehr nicht.
+// Löschen geht nur in der App hinter der Sperre und nur mit dem Admin-Passwort aus dem Admin-Bereich (/admin). Geprüft wird es
+// ausschließlich auf dem Server. Hier darf nie ein Passwort stehen, und die offene Kinderseite fragt auch nie danach.
+const OLY_SERVER=/(\.workers\.dev|^localhost)$/.test(location.hostname)?location.origin:'https://minimax4.huessner96.workers.dev';
 const OLY_DAUER=180;             // Sekunden pro Runde (Timo 14.12.: 3 Minuten)
 const olyZeitTxt=()=>OLY_DAUER%60?OLY_DAUER+' Sekunden':(OLY_DAUER/60===1?'1 Minute':OLY_DAUER/60+' Minuten');
 const olyUhr=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -4707,33 +4719,29 @@ function olyTask(kat){
   return kat==='plus'?{q:`${x} + ${y}`,a:x+y}:{q:`${x+y} − ${y}`,a:x}}
 
 // ---- Speicher ----
-const olyApp=k=>'minimax4-'+k;
 const olyLocalKey=k=>'oly|'+k;
 const olyId=()=>(Date.now().toString(36)+'0000000000').slice(0,9)+Math.random().toString(36).slice(2,6).padEnd(4,'0');
 function olyLocal(k){return _get(olyLocalKey(k),[])||[]}
 function olySetLocal(k,a){_set(olyLocalKey(k),a)}
-function olyPost(k,o){const u=cloudUrl();if(!u)return Promise.resolve(null);o.app=olyApp(k);
-  return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(r=>r.json()).catch(()=>null)}
+// Antwort des Servers oder {fehler}. weg:1 = wird auch später nicht angenommen, sonst lohnt ein neuer Versuch
+const olyRuf=(o,pfad='/oly',kopf={})=>fetch(OLY_SERVER+pfad,o?{method:'POST',headers:kopf,body:JSON.stringify(o)}:{}).then(async r=>{const j=await r.json();return r.ok?j:Object.assign({fehler:'Fehler'},j,{weg:r.status===400?1:0})}).catch(()=>({fehler:'Keine Verbindung.',weg:0}));
+const olySende=(k,e)=>olyRuf({kl:k,kat:e.kat,n:e.n,p:e.p,t:e.t||''});
 let olyCloud='aus';
-// liefert alle Einträge [{key,kat,n,p,d}] der Klasse; Cloud ist maßgeblich, nicht gesendete lokale Einträge werden nachgeschickt
-function olyLoad(k){const u=cloudUrl(),loc=olyLocal(k);
-  if(!u){olyCloud='aus';return Promise.resolve(loc)}
-  return fetch(u+(u.includes('?')?'&':'?')+'app='+olyApp(k)+'&action=list').then(r=>r.json()).then(j=>{
-    if(!j||!j.ok)throw 0;olyCloud='ok';const a=[];
-    Object.keys(j.data||{}).forEach(key=>{const m=key.match(/^oly-(\w+)-(\w+)$/);if(!m)return;let v;try{v=JSON.parse(j.data[key]);if(typeof v==='string')v=JSON.parse(v)}catch(e){return}
-      if(v&&typeof v.p==='number')a.push({key,kat:m[1],n:String(v.n||'?'),p:v.p,d:v.d||0,t:v.t||'',sent:1})});
-    loc.filter(e=>!e.sent&&!a.some(x=>x.key===e.key)).forEach(e=>{a.push(e);olyPost(k,{action:'set',key:e.key,value:JSON.stringify({n:e.n,p:e.p,d:e.d,t:e.t||''})}).then(r=>{if(r&&r.ok){e.sent=1;olySetLocal(k,olyLocal(k).map(x=>x.key===e.key?Object.assign(x,{sent:1}):x))}})});
-    olySetLocal(k,a);return a}).catch(()=>{olyCloud='fehler';return loc})}
-function olySave(k,kat,n,p,t){const e={key:`oly-${kat}-${olyId()}`,kat,n,p,d:Date.now(),t:t||'',sent:0};
-  olySetLocal(k,olyLocal(k).concat([e]));
-  return olyPost(k,{action:'set',key:e.key,value:JSON.stringify({n,p,d:e.d,t:e.t})}).then(r=>{
-    if(r&&r.ok){e.sent=1;olySetLocal(k,olyLocal(k).map(x=>x.key===e.key?Object.assign(x,{sent:1}):x))}return e})}
-function olyDelete(k,key){olySetLocal(k,olyLocal(k).filter(e=>e.key!==key));return olyPost(k,{action:'reset',prefix:key})}
+const olyNimm=(k,l)=>{olyCloud='ok';const a=l.map(e=>Object.assign({},e,{key:e.k,sent:1})).concat(olyLocal(k).filter(e=>!e.sent));olySetLocal(k,a);return a};
+// liefert alle Einträge [{key,kat,n,p,d,t}] der Klasse. Der Server ist maßgeblich, was offline gespeichert wurde, wird nachgeschickt
+async function olyLoad(k){
+  for(const e of olyLocal(k).filter(e=>!e.sent)){const r=await olySende(k,e);if(r.fehler&&!r.weg)break;olySetLocal(k,olyLocal(k).filter(x=>x.key!==e.key))}
+  const r=await olyRuf(null,'/oly?kl='+k);if(r.fehler){olyCloud='fehler';return olyLocal(k)}
+  return olyNimm(k,r.l)}
+// Ergebnis eintragen: {best} = steht schon besser da, sonst {e,l}. Je Name und Disziplin hebt der Server nur das beste auf
+async function olySave(k,kat,n,p,t){const e={kat,n,p,t:t||''},r=await olySende(k,e);
+  if(!r.fehler)return {best:r.best,key:r.k,sent:1,l:olyNimm(k,r.l)};
+  if(r.weg)return {fehler:r.fehler};
+  const L=olyLocal(k),alt=L.filter(x=>x.kat===kat&&olyNK(x)===olyNK(e)).sort((a,b)=>b.p-a.p)[0];olyCloud='fehler';if(alt&&alt.p>=p)return {best:alt.p,key:alt.key,l:L};
+  Object.assign(e,{key:`oly-${kat}-${olyId()}`,d:Date.now(),sent:0});olySetLocal(k,L.concat([e]));return {key:e.key,sent:0,l:olyLocal(k)}}
 const olyNorm=n=>String(n).toLowerCase().replace(/\s+/g,' ').trim();
 const olyNK=e=>(e.t||'')+'|'+olyNorm(e.n);
 const olySort=a=>a.slice().sort((x,y)=>y.p-x.p||x.d-y.d);
-// alte, schwache Einträge wegräumen, damit der Speicher klein bleibt
-function olyPrune(k,list,kat){olySort(list.filter(e=>e.kat===kat)).slice(OLY_MAX).forEach(e=>olyDelete(k,e.key))}
 
 // ---- QR-Code ----
 // Die Kinder brauchen kein Passwort: Der QR-Code führt immer auf die offene Olympiade-Seite, nicht in die gesperrte App.
@@ -4755,7 +4763,7 @@ function showOlympia(k,kid){
   const K=KLASSEN.find(x=>x.id===k)||klasse()||KLASSEN[0];k=K.id;
   let el=$('#oly');if(!el){el=document.createElement('div');el.id='oly';document.body.appendChild(el)}
   document.body.classList.add('olyon');
-  const S=olyState={k,kid,kat:'mal',list:olyLocal(k),admin:false,ask:null,pw:false,pwErr:false,screen:'start',hl:null,res:null,timer:null,saved:false,msg:''};
+  const S=olyState={k,kid,kat:'mal',list:olyLocal(k),admin:'',ask:null,pw:false,pwErr:'',screen:'start',hl:null,res:null,timer:null,saved:false,msg:''};
   const G=kid&&OLY_GAST&&OLY_GAESTE[k]?OLY_GAESTE[k]:null;   // Gastkind (Partnerklasse)
   const titel=G?`Kopfrechenolympiade: ${G.n} gegen ${K.n}`:`Kopfrechenolympiade der ${K.n}`;
   const tico=e=>OLY_GAESTE[k]?(e.t&&e.t===OLY_GAESTE[k].id?OLY_GAESTE[k].i:K.i)+' ':'';
@@ -4771,11 +4779,11 @@ function showOlympia(k,kid){
   const mini=c=>{const t=top10(c.id);const st=(e,pl)=>`<span class="m${pl}">${e&&tico(e)?`<b class="olymt">${tico(e)}</b>`:''}<em>${e?esc(e.n):'–'}</em><i>${pl}</i></span>`;
     return `<span class="olymini" title="Die Besten">${st(t[1],2)}${st(t[0],1)}${st(t[2],3)}</span>`};
   const tabs=()=>`<div class="olytabs">${OLY_KAT.map(c=>`<button class="olytab k-${c.id}${S.kat===c.id?' on':''}" style="--kc:${c.c}" data-kat="${c.id}">${sym(c)}<span class="olytn">${c.n}</span>${mini(c)}</button>`).join('')}</div>`;
-  const gear=()=>S.admin?`<button class="olygear on" data-a="adminaus" title="Bearbeiten beenden">⚙ fertig</button>`:`<button class="olygear" data-a="gear" title="Bearbeiten">⚙</button>`;
+  const gear=()=>kid?'':S.admin?`<button class="olygear on" data-a="adminaus" title="Bearbeiten beenden">⚙ fertig</button>`:`<button class="olygear" data-a="gear" title="Bearbeiten">⚙</button>`;
   const gastBox=()=>{if(!S.admin||!OLY_GAESTE[k]||G)return '';const g=OLY_GAESTE[k];
     if(!S.gastQr)return `<p><button class="olybtn hell sm" data-a="gastqr">${g.i} QR-Code für die Partnerklasse (${g.n}) zeigen</button></p>`;
     const u=olyQrUrl(k)+'-'+g.id;return `<div class="olygast"><h3>${g.i} Partner-QR-Code für die ${g.n}</h3><div class="olygastin">${olyQrSvg(u)}<div><p>Wer hiermit hineinkommt, tritt gegen die ${K.n} an und bekommt in der Bestenliste einen ${g.i} vor den Namen. Eure Kinder haben ${K.i}.</p><p class="olyurl">${esc(u)}</p><p><button class="olybtn sm" data-a="gastcopy">Link kopieren</button> <button class="olybtn hell sm" data-a="gastzu">Ausblenden</button></p>${S.copied?'<p class="olyok">Link kopiert.</p>':''}${olyQrOk(u)?'':'<p class="olyhint">Achtung: Erst unter ⚙ Einstellungen die Internetadresse der App eintragen, sonst klappt der Code nicht.</p>'}</div></div></div>`};
-  const pwBox=()=>!S.pw?'':`<div class="olypw"><label>Admin-Passwort: <input type="password" id="olypwin" autocomplete="off"></label> <button class="olybtn sm" data-a="pwok">OK</button> <button class="olybtn sm hell" data-a="pwab">Abbrechen</button>${S.pwErr?'<p class="olyfehl">Das Passwort stimmt nicht.</p>':''}</div>`;
+  const pwBox=()=>!S.pw?'':`<div class="olypw"><label>Admin-Passwort: <input type="password" id="olypwin" autocomplete="off"></label> <button class="olybtn sm" data-a="pwok">OK</button> <button class="olybtn sm hell" data-a="pwab">Abbrechen</button>${S.pwErr?`<p class="olyfehl">${esc(S.pwErr)}</p>`:''}<p class="olyhint">Es ist dasselbe Passwort wie im <a href="${OLY_SERVER}/admin" target="_blank" rel="noopener">Admin-Bereich</a>. Dort legst du es auch fest.</p></div>`;
   const qrPanel=()=>{const u=olyQrUrl(k);return `<aside class="olyqrbox"><h3>Scannt mich!</h3>${olyQrSvg(u)}<p class="olyurl">${esc(u)}</p>${olyQrOk(u)?'':'<p class="olyhint">Achtung: Diese Adresse klappt nur hier, nicht auf den Tablets der Kinder. Bitte unter ⚙ Einstellungen die Internetadresse der App eintragen (die GitHub-Pages-Adresse).</p>'}</aside>`};
   const head=()=>`<header class="olyhd">${kid?'':'<button class="olybtn hell sm" data-a="zurueck">◀ zur App</button>'}<span class="olylogo">${OLY_PODEST}</span><h1>${titel}</h1>${gear()}</header>`;
   const status=()=>olyCloud==='fehler'?'<p class="olyhint">Keine Verbindung zur Bestenliste. Rekorde werden erst einmal nur auf diesem Gerät gespeichert.</p>':'';
@@ -4799,16 +4807,21 @@ function showOlympia(k,kid){
   const bind=()=>{
     $$('[data-kat]',el).forEach(b=>b.onclick=()=>{S.kat=b.dataset.kat;S.hl=null;draw()});
     $$('[data-ask]',el).forEach(b=>b.onclick=()=>{S.ask=b.dataset.ask;draw()});
-    $$('[data-del]',el).forEach(b=>b.onclick=()=>{const key=b.dataset.del;S.list=S.list.filter(e=>e.key!==key);S.ask=null;draw();olyDelete(k,key)});
+    $$('[data-del]',el).forEach(b=>b.onclick=async()=>{const key=b.dataset.del;b.disabled=true;const e=S.list.find(x=>x.key===key);
+      if(e&&!e.sent)S.list=S.list.filter(x=>x!==e),olySetLocal(k,olyLocal(k).filter(x=>x.key!==key));   // liegt nur auf diesem Gerät
+      else{const r=await olyRuf({kl:k,k:key},'/oly/weg',{'X-Admin':S.admin});if(olyState!==S)return;
+        if(r.fehler){if(r.raus){S.admin='';S.pw=true}S.pwErr=r.fehler}else S.list=olyNimm(k,r.l)}
+      S.ask=null;if(S.screen==='start')draw()});
     $$('[data-a]',el).forEach(b=>b.onclick=()=>act(b.dataset.a));
     const pi=$('#olypwin',el);if(pi){pi.focus();pi.onkeydown=e=>{if(e.key==='Enter')act('pwok')}}
     const ni=$('#olyname',el);if(ni){ni.onkeydown=e=>{if(e.key==='Enter')act('save')}}};
   const act=a=>{
     if(a==='zurueck'){closeOlympia();location.hash='home';return}
-    if(a==='gear'){S.pw=true;S.pwErr=false;return draw()}
+    if(a==='gear'){S.pw=true;S.pwErr='';return draw()}
     if(a==='pwab'){S.pw=false;return draw()}
-    if(a==='pwok'){const v=($('#olypwin',el)||{}).value||'';if(v.trim()===OLY_PW){S.admin=true;S.pw=false}else S.pwErr=true;return draw()}
-    if(a==='adminaus'){S.admin=false;S.ask=null;S.gastQr=false;return draw()}
+    if(a==='pwok'){const v=($('#olypwin',el)||{}).value||'';if(!v)return;S.pwErr='Einen Moment …';draw();
+      return olyRuf({a:'anmelden',pw:v},'/admin/tu',{'Content-Type':'application/json'}).then(r=>{if(olyState!==S)return;if(r.sitzung){S.admin=r.sitzung;S.pw=false;S.pwErr=''}else S.pwErr=r.fehler||'Das hat nicht geklappt.';if(S.screen==='start')draw()})}   // Sitzung nur im Arbeitsspeicher, 30 Minuten
+    if(a==='adminaus'){olyRuf({a:'raus'},'/admin/tu',{'Content-Type':'application/json','X-Admin':S.admin});S.admin='';S.ask=null;S.gastQr=false;return draw()}
     if(a==='gastqr'){S.gastQr=true;S.copied=false;return draw()}
     if(a==='gastzu'){S.gastQr=false;return draw()}
     if(a==='gastcopy'){const u=olyQrUrl(k)+'-'+OLY_GAESTE[k].id;const ok=()=>{S.copied=true;draw()};
@@ -4817,13 +4830,13 @@ function showOlympia(k,kid){
     if(a==='los')return play();
     if(a==='save'){const n=(($('#olyname',el)||{}).value||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
       if(n.length<2){S.msg='Bitte trage deinen Namen ein.';return draw()}
-      const kat=S.kat,p=S.res.p;S.msg='Einen Moment …';draw();
-      olyLoad(k).then(l=>{S.list=l;const team=G?G.id:'';const alt=l.filter(e=>e.kat===kat&&olyNK(e)===olyNK({n,t:team})),best=alt.reduce((m,e)=>Math.max(m,e.p),-1);
-      if(best>=p){S.msg=`${esc(n)} steht schon mit ${best} Aufgaben in der Bestenliste. Eingetragen wird nur ein neuer, besserer Rekord.`;S.hl=alt.find(e=>e.p===best).key;return draw()}
-      S.saved=true;S.msg='Speichere …';draw();
-      alt.forEach(e=>olyDelete(k,e.key));S.list=S.list.filter(e=>!alt.includes(e));
-      return olySave(k,kat,n,p,team).then(e=>{S.hl=e.key;S.msg=e.sent?(G?'Die '+K.n+' und die '+G.n:'Alle Kinder der '+K.n)+' sehen jetzt deinen Eintrag.':'Keine Verbindung: erst einmal nur auf diesem Gerät gespeichert.';
-        return olyLoad(k).then(l=>{S.list=l.some(x=>x.key===e.key)?l:l.concat([e]);olyPrune(k,S.list,kat);if(S.screen==='ende')draw()})})})}};
+      const kat=S.kat,p=S.res.p,team=G?G.id:'';S.msg='Einen Moment …';draw();
+      olySave(k,kat,n,p,team).then(r=>{if(olyState!==S)return;
+        if(r.fehler)S.msg='Das hat nicht geklappt. Bitte versuche es mit einem anderen Namen.';
+        else{S.list=r.l;S.hl=r.key;
+          if(r.best!==undefined)S.msg=`${esc(n)} steht schon mit ${r.best} Aufgaben in der Bestenliste. Eingetragen wird nur ein neuer, besserer Rekord.`;
+          else{S.saved=true;S.msg=r.sent?(G?'Die '+K.n+' und die '+G.n:'Alle Kinder der '+K.n)+' sehen jetzt deinen Eintrag.':'Keine Verbindung: erst einmal nur auf diesem Gerät gespeichert.'}}
+        if(S.screen==='ende')draw()})}};
 
   // ---- Spiel ----
   const play=()=>{const kat=S.kat,kc=olyKat(kat),seen=new Set();let p=0,f=0,t=OLY_DAUER,cur=null,inp='',lock=false;S.screen='spiel';S.saved=false;S.msg='';S.hl=null;
