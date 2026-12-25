@@ -2294,15 +2294,16 @@ const STUNDE=(()=>{
 .st-gross{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;background:rgba(10,24,20,.55);cursor:pointer}
 .st-gross div{background:#fff;color:#24301f;border-radius:36px;padding:clamp(20px,4vh,48px) clamp(24px,5vw,80px);text-align:center;max-width:min(88vw,900px)}.st-gross svg{width:min(34vh,50vw);height:auto;display:block;margin:0 auto 2vh}
 .st-gross b{display:block;font-size:clamp(30px,5vw,76px);line-height:1.1}.st-gross p{margin:.5em 0 0;font-size:clamp(18px,2vw,34px);line-height:1.3}
+@media(max-width:1150px){.st-uhr{font-size:13px;gap:.45em;padding:3px 12px}}
 @media(max-width:600px){.st-wahl{grid-template-columns:repeat(2,1fr)}}`;
   const lies=()=>{try{const p=sessionStorage.getItem('stunde-phase');return P[p]?p:''}catch(e){return ''}},merk=p=>{try{p?sessionStorage.setItem('stunde-phase',p):sessionStorage.removeItem('stunde-phase')}catch(e){}};
   return {P,bild,css,lies,merk}})();
-// Datum als Zahlen, der Monat steht in Worten darunter (Timo, 25.12.)
-const tagZahl=d=>['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]+' '+d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
+// Datum als Zahlen mit Jahr, der Monat steht in Worten darunter (Timo, 25.12.)
+const tagZahl=d=>['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]+' '+d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 function stundeBauen({ort,vor=null,phasen=()=>true}){
   if(!document.getElementById('st-css')){const s=document.createElement('style');s.id='st-css';s.textContent=STUNDE.css;document.head.appendChild(s)}
   const k=document.createElement('button');k.type='button';k.className='st-uhr';k.id='stunde';ort.insertBefore(k,vor);let phase=STUNDE.lies(),alt='';
-  const mal=()=>{const d=new Date(),p=phasen()?phase:'',z=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),t=d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}),neu=[p,z,t].join('|');if(neu===alt)return;alt=neu;
+  const mal=()=>{const d=new Date(),p=phasen()?phase:'',z=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),t=d.toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'}),neu=[p,z,t].join('|');if(neu===alt)return;alt=neu;
     k.classList.toggle('an',!!p);k.innerHTML=(p?STUNDE.bild(p):'')+`<span><b>${z}</b>${p?`<small>${STUNDE.P[p][0]}</small>`:''}</span><span class="st-dat"><b>${tagZahl(d)}</b><small>${d.toLocaleDateString('de-DE',{month:'long'})}</small></span>`;k.setAttribute('aria-label',`${z} Uhr, ${t}${p?', '+STUNDE.P[p][0]:''}`);k.title=phasen()?t+' · Tippen: Arbeitsphase wählen':t};
   const zu=()=>{const w=document.querySelector('.st-wahl');if(w)w.remove();document.removeEventListener('pointerdown',aussen,true)};
   const aussen=e=>{if(!e.target.closest('.st-wahl,.st-uhr'))zu()};
