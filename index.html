@@ -889,6 +889,9 @@ body.m .tiles.vmany .achip{transform:translate(5px,-5px) scale(.82);transform-or
 .rkw{flex-wrap:wrap}.azl{columns:2 420px;column-gap:28px;overflow:auto}.azl section{break-inside:avoid;margin-bottom:18px}.azl h3{margin:0 0 6px}.azl ul{list-style:none;margin:0;padding:0}
 .azl li{display:flex;gap:12px;align-items:center;padding:7px 4px;border-bottom:1px solid #dfe6e1;font-size:clamp(17px,1.5vw,24px)}.azl li span{flex:1}.azl li em{font-style:normal;opacity:.75}
 
+/* Datum in Zahlen, der Monat steht in Worten unter seiner Zahl */
+.hdatum{padding-bottom:.62em}.hdatum span{display:inline-block;position:relative}.hdatum small{position:absolute;left:50%;top:92%;transform:translateX(-50%);font-size:.6em;line-height:1;white-space:nowrap}
+
 /* ===== Handy-Ansicht (body.h, handy.js) ===== Die Seite rollt, alles steht untereinander, das Hauptmenü ist unten. */
 #hbar{display:none}
 body.h{display:block;height:auto;min-height:100%;overflow:visible;overflow-x:clip;font-size:17px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -2283,6 +2286,7 @@ const STUNDE=(()=>{
   const bild=k=>`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="${P[k][2]}"/>${P[k][3]}</svg>`;
   const css=`.st-uhr{border:0;background:var(--st-grund,rgba(8,24,20,.32));color:var(--st-text,#fff);font:inherit;border-radius:999px;display:inline-flex;align-items:center;gap:.55em;padding:3px 16px;min-height:44px;cursor:pointer;white-space:nowrap;flex:none;line-height:1.12;text-align:left;font-size:clamp(14px,1.15vw,20px)}
 .st-uhr[hidden]{display:none}.st-uhr b{display:block;font-size:1.18em;font-variant-numeric:tabular-nums}.st-uhr small{display:block;font-size:.8em;font-weight:400}
+.st-dat{border-left:1.5px solid currentColor;padding-left:.7em;margin-left:.1em}.st-dat b{font-size:1em}
 .st-uhr.an{padding-left:4px}.st-uhr svg{width:2.5em;height:2.5em;flex:none;display:block;fill:revert;stroke:none}
 .st-wahl{position:fixed;z-index:60;background:#fff;color:#24301f;border-radius:24px;box-shadow:0 20px 50px -12px rgba(6,22,18,.6);padding:14px;display:grid;grid-template-columns:repeat(3,auto);gap:8px;max-width:calc(100vw - 24px)}
 .st-wahl button{border:3px solid transparent;background:none;border-radius:18px;padding:8px;font:inherit;font-weight:700;font-size:clamp(14px,1.1vw,20px);color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -2293,11 +2297,13 @@ const STUNDE=(()=>{
 @media(max-width:600px){.st-wahl{grid-template-columns:repeat(2,1fr)}}`;
   const lies=()=>{try{const p=sessionStorage.getItem('stunde-phase');return P[p]?p:''}catch(e){return ''}},merk=p=>{try{p?sessionStorage.setItem('stunde-phase',p):sessionStorage.removeItem('stunde-phase')}catch(e){}};
   return {P,bild,css,lies,merk}})();
+// Datum als Zahlen, der Monat steht in Worten darunter (Timo, 25.12.)
+const tagZahl=d=>['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]+' '+d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
 function stundeBauen({ort,vor=null,phasen=()=>true}){
   if(!document.getElementById('st-css')){const s=document.createElement('style');s.id='st-css';s.textContent=STUNDE.css;document.head.appendChild(s)}
   const k=document.createElement('button');k.type='button';k.className='st-uhr';k.id='stunde';ort.insertBefore(k,vor);let phase=STUNDE.lies(),alt='';
-  const mal=()=>{const d=new Date(),p=phasen()?phase:'',z=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),t=d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'}),neu=[p,z,t].join('|');if(neu===alt)return;alt=neu;
-    k.classList.toggle('an',!!p);k.innerHTML=(p?STUNDE.bild(p):'')+`<span><b>${z}</b><small>${p?STUNDE.P[p][0]:t}</small></span>`;k.setAttribute('aria-label',`${z} Uhr, ${t}${p?', '+STUNDE.P[p][0]:''}`);k.title=phasen()?t+' · Tippen: Arbeitsphase wählen':t};
+  const mal=()=>{const d=new Date(),p=phasen()?phase:'',z=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),t=d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}),neu=[p,z,t].join('|');if(neu===alt)return;alt=neu;
+    k.classList.toggle('an',!!p);k.innerHTML=(p?STUNDE.bild(p):'')+`<span><b>${z}</b>${p?`<small>${STUNDE.P[p][0]}</small>`:''}</span><span class="st-dat"><b>${tagZahl(d)}</b><small>${d.toLocaleDateString('de-DE',{month:'long'})}</small></span>`;k.setAttribute('aria-label',`${z} Uhr, ${t}${p?', '+STUNDE.P[p][0]:''}`);k.title=phasen()?t+' · Tippen: Arbeitsphase wählen':t};
   const zu=()=>{const w=document.querySelector('.st-wahl');if(w)w.remove();document.removeEventListener('pointerdown',aussen,true)};
   const aussen=e=>{if(!e.target.closest('.st-wahl,.st-uhr'))zu()};
   const gross=()=>{const g=document.createElement('div');g.className='st-gross';g.innerHTML=`<div>${STUNDE.bild(phase)}<b>${STUNDE.P[phase][0]}</b><p>${STUNDE.P[phase][1]}</p></div>`;document.body.appendChild(g);const weg=()=>{clearTimeout(t);g.remove()},t=setTimeout(weg,5000);g.onclick=weg};
@@ -2350,7 +2356,7 @@ function merkeOrt(h){const m=h.match(/^(?:u|t|spiel)-(.+?)(?:-\d+)?$/);if(!m)ret
 function homeModern(){view('home');setHeftColor();crumb('');
   say('Hallo, '+kname()+'! Ich bin <b>Flo</b>. Mini und Max rechnen heute mit uns. Wählt ein Heft aus.');
   const b=board(),h=new Date().getHours(),z=OPT.weiter&&zuletzt();
-  b.innerHTML=`<div class="hgruss"><div><h1>${h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend'}, ${kname()}!</h1><div class="hzeile"><p class="sub">${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</p>${z?`<button class="btn hweiter" data-go="${z.h}">▶ Weiter mit: ${nb(TOPICS[z.t].titel)}</button>`:''}${OPT.glas&&glasDa()?`<button class="btn hweiter hglas" data-go="sternenglas">⭐ Sternenglas${glasZahl()===null?'':': '+glasZahl()+' von 25'}</button>`:''}</div></div><div class="duo">${FIG.mini}${FIG.max}</div></div>
+  b.innerHTML=`<div class="hgruss"><div><h1>${h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend'}, ${kname()}!</h1><div class="hzeile"><p class="sub hdatum">${(d=>`${d.toLocaleDateString('de-DE',{weekday:'long'})}, ${String(d.getDate()).padStart(2,'0')}.<span>${String(d.getMonth()+1).padStart(2,'0')}.<small>${d.toLocaleDateString('de-DE',{month:'long'})}</small></span>${d.getFullYear()}`)(new Date())}</p>${z?`<button class="btn hweiter" data-go="${z.h}">▶ Weiter mit: ${nb(TOPICS[z.t].titel)}</button>`:''}${OPT.glas&&glasDa()?`<button class="btn hweiter hglas" data-go="sternenglas">⭐ Sternenglas${glasZahl()===null?'':': '+glasZahl()+' von 25'}</button>`:''}</div></div><div class="duo">${FIG.mini}${FIG.max}</div></div>
    <div class="tiles hefte" style="--cols:2">${HEFTE.filter(h=>!h.extra).map(f=>`<div class="tw"><button class="tile big cover" style="--tc:${f.farbe}" data-go="heft-${f.id}">${HEFTBILD(f.id)}<b>${f.titel}</b><span>${f.themen.length} Themen</span></button></div>`).join('')}</div>`;
   bindGo(b);side((OPT.olymp?`<button class="olyside" data-go="olympia" title="Kopfrechenolympiade">${OLY_PODEST}<b>Kopfrechen&shy;olympiade</b></button>`:'')+(OPT.kiste?`<button class="olyside kxside" data-go="kiste" title="Spielekiste"><i>🎲</i><b>Spielekiste</b></button>`:'')+(OPT.knobel?XKNOPF():'')+BUCHBOX());bindGo($('#side'));fit()}
 
