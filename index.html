@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <script>
-/* Alte Adresse: Hier bleibt nur die Kopfrechenolympiade offen (#olympia-<klasse>, QR-Code). Alles andere geht weiter zur App mit Passwort.
+/* Alte Adresse: Hier bleibt nur die Kopfrechenolympiade offen (#olympia-<klasse> oder #olympia-<lehrkraft>.<klasse>, QR-Code). Alles andere geht weiter zur App mit Passwort.
    Einmalig gehen dabei Klasse, Einstellungen und Rekorde dieses Geräts mit (Annahme: /umzug im Worker). */
 (function(){var NEU='https://minimax4.huessner96.workers.dev/',h=location.hash.slice(1);
-  try{if(/^olympia-(faultier|robben|seepferdchen)(-|$)/.test(h)||sessionStorage.getItem('mm4-olykid'))return}catch(e){if(/^olympia-/.test(h))return}
+  try{if(/^olympia-(?:[a-z0-9]+\.)?(faultier|robben|seepferdchen)(-|$)/.test(h)||sessionStorage.getItem('mm4-olykid'))return}catch(e){if(/^olympia-/.test(h))return}
   var d={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=localStorage.getItem(k);if(k.indexOf('mm4-')||k==='mm4-zugang'||k==='mm4-buchda'||k==='mm4-qrurl'&&v.indexOf('thuessner.github.io')>0)continue;d[k]=v}}catch(e){}
   location.replace(NEU+'umzug#'+encodeURIComponent(JSON.stringify({h:h,d:d})));document.write('<p style="font:20px system-ui;padding:20px">Einen Moment, es geht weiter zur App …</p><plaintext style="display:none">')})();
 </script>
@@ -1292,7 +1292,7 @@ function route(){
   stopTimers();side('');
   const h=decodeURIComponent(location.hash.slice(1))||'home';let m;
   if(OLY_KID) return showOlympia(OLY_KID,true);
-  if(h==='olympia'&&klasse()) return showOlympia(klasse().id,false);
+  if(h==='olympia'&&klasse()) return showOlympia(olyKl(),false);
   closeOlympia();
   {const o=board(),n=o.cloneNode(false);n.removeAttribute('style');delete n.dataset.gz;o.replaceWith(n)} // neue Tafel je Seite: verspätete Züge eines verlassenen Spiels landen nicht mehr auf der nächsten Seite
   if(!/^buch(-|$)/.test(h))buchZurueck=h;if(!/^(blatt|blaetter)(-|$)/.test(h)){blZurueck=h;blListe=''}setBack(h);stiftWeg();wzZu();merkeOrt(h);handyOrt();buchLink(h);
@@ -2033,18 +2033,27 @@ SL.folgen=(s,b)=>{let rows;const draw=()=>{rows=s.gen();let ord=1;
 const CLOUD_URL='';   // <- hier die Web-App-URL (https://script.google.com/macros/s/…/exec) eintragen
 const KLASSEN=[{id:'faultier',n:'Faultierklasse',i:'🦥'},{id:'robben',n:'Robbenklasse',i:'🦭'},{id:'seepferdchen',n:'Seepferdchenklasse',i:'🌊'}];
 const CLOUD_KEYS=[/^rek-/];
-// Kopfrechenolympiade per QR-Code (#olympia-<klasse>): dieser Tab zeigt nur noch die Olympiade dieser Klasse
+// Rekorde gehören seit 31.12. jeder Klasse JEDER Lehrkraft einzeln (Timo). Bereich = Schlüssel auf dem Gerät und beim Server:
+//   REK_HAUPT (und Geräte ohne Lehrkraft): 'faultier' wie immer · andere Lehrkräfte: 'muster.robben' · Fachklassen (Eintrag „Muster, 4b“): 'muster4b.fach', egal welches Tier
+// Kopfrechenolympiade per QR-Code (#olympia-<klasse> oder #olympia-<lehrkraft>.<klasse>): dieser Tab zeigt nur noch die Olympiade dieser Klasse
 // Partnerklasse (nur Faultierklasse): #olympia-faultier-loewen → Kinder der Löwenklasse treten gegen die Faultiere an (🦁 in der Bestenliste)
 const OLY_GAESTE={faultier:{id:'loewen',n:'Löwenklasse',i:'🦁'}};
 let OLY_GAST=null;
-const OLY_KID=(()=>{try{const m=location.hash.match(/^#olympia-(\w+)(?:-(\w+))?$/);
-  if(m&&KLASSEN.some(x=>x.id===m[1])){const g=m[2]&&OLY_GAESTE[m[1]]&&OLY_GAESTE[m[1]].id===m[2]?m[2]:(sessionStorage.getItem('mm4-olykid')===m[1]&&sessionStorage.getItem('mm4-olygast'))||'';sessionStorage.setItem('mm4-olykid',m[1]);sessionStorage.setItem('mm4-olygast',g);OLY_GAST=g||null;return m[1]}
+const OLY_KID=(()=>{try{const m=location.hash.match(/^#olympia-((?:[a-z0-9]{1,30}\.)?([a-z]+))(?:-(\w+))?$/);
+  if(m&&KLASSEN.some(x=>x.id===m[2])){const g=m[3]&&OLY_GAESTE[m[1]]&&OLY_GAESTE[m[1]].id===m[3]?m[3]:(sessionStorage.getItem('mm4-olykid')===m[1]&&sessionStorage.getItem('mm4-olygast'))||'';sessionStorage.setItem('mm4-olykid',m[1]);sessionStorage.setItem('mm4-olygast',g);OLY_GAST=g||null;return m[1]}
   OLY_GAST=sessionStorage.getItem('mm4-olygast')||null;return sessionStorage.getItem('mm4-olykid')}catch(e){return null}})();
 const cloudKey=k=>CLOUD_KEYS.some(r=>r.test(k));
 const _get=store.get,_set=store.set;
-const klasse=()=>KLASSEN.find(x=>x.id===(OLY_KID||_get('klasse','')))||null;
+const REK_HAUPT='huessner';   // seine Rekorde behalten die alten Schlüssel ohne Lehrkraft, genauso alle schon ausgeteilten QR-Codes
+let olyKidName='';              // Kinderseite einer Fachklasse: Name der Klasse, kommt vom Server
+const rekTeil=s=>{const i=s.indexOf('.');return i<0?{l:'',kl:s}:{l:s.slice(0,i),kl:s.slice(i+1)}};
+const rekLk=()=>{if(OLY_KID){const l=rekTeil(OLY_KID).l;return l?{id:l,n:olyKidName?', '+olyKidName:''}:null}const L=_get('lehrer',null);return L&&L.id&&L.id!==REK_HAUPT?L:null};
+const fachName=()=>{const L=rekLk(),n=L?String(L.n||''):'',i=n.lastIndexOf(', ');return i<0?'':n.slice(i+2).replace(/[<>&"]/g,'').trim()};   // „Muster, 4b“ -> „4b“
+const klasse=()=>{const k=KLASSEN.find(x=>x.id===(OLY_KID?rekTeil(OLY_KID).kl:_get('klasse','')))||null,f=k&&fachName();return f?Object.assign({},k,{n:f,fach:1}):k};
+const rekKl=()=>{const k=klasse(),L=rekLk();return !k?'ohne':L?L.id+'.'+(k.fach?'fach':k.id):k.id};   // Bereich der Rekorde
+const olyKl=()=>{const k=klasse(),L=rekLk();return !k?'ohne':(L?L.id+'.':'')+k.id};   // Olympiade: immer mit dem Tier, damit die Kinderseite richtig aussieht. Fachklassen erkennt der Server
 const kname=()=>(klasse()||KLASSEN[0]).n;
-const kk=k=>(klasse()?klasse().id:'ohne')+'|'+k;       // lokaler Schlüssel je Klasse
+const kk=k=>rekKl()+'|'+k;       // lokaler Schlüssel je Lehrkraft und Klasse
 const cloudApp=()=>'minimax4-'+(klasse()?klasse().id:'ohne');
 const cloudUrl=()=>_get('cloudurl','')||CLOUD_URL;
 // In der App mit Passwort liegen die Rekorde bei Cloudflare (abgleich.js, rekServer=true). Google dient dort nur noch der einmaligen Übernahme. Die Kopfrechenolympiade liegt immer dort, siehe olympia.js.
@@ -2103,8 +2112,8 @@ ${rekServer?'':`<h3>Zurücksetzen</h3>
 
 // ---------- Klassenwahl (#klasse), einmal pro Gerät ----------
 function showKlasse(){view('heft');setHeftColor();crumb('Klasse wählen');say('Welche Klasse sitzt an dieser Tafel? Das merke ich mir für dieses Gerät.');
-  const b=board(),k=klasse();
-  b.innerHTML=`<h2>Welche Klasse seid ihr?</h2><div class="klw">${KLASSEN.map(x=>`<button class="kl${k&&k.id===x.id?' on':''}" data-k="${x.id}"><span>${x.i}</span><b>${x.n}</b></button>`).join('')}</div><p class="sub" style="text-align:center">Die Rekorde werden für jede Klasse getrennt gespeichert. Ändern könnt ihr das später unter ⚙.</p>`;
+  const b=board(),k=klasse(),f=fachName();if(f)say('Welches Tier begleitet euch? Das merke ich mir für dieses Gerät.');
+  b.innerHTML=`<h2>${f?'Welches Tier begleitet die '+f+'?':'Welche Klasse seid ihr?'}</h2><div class="klw">${KLASSEN.map(x=>`<button class="kl${k&&k.id===x.id?' on':''}" data-k="${x.id}"><span>${x.i}</span><b>${f?MASKOTT[x.id].v:x.n}</b></button>`).join('')}</div><p class="sub" style="text-align:center">${f?'Eure Rekorde bleiben gleich, egal welches Tier ihr wählt.':'Die Rekorde werden für jede Lehrkraft und jede Klasse getrennt gespeichert.'} Ändern könnt ihr das später unter ⚙.</p>`;
   $$('[data-k]',b).forEach(x=>x.onclick=()=>{const neu=_get('klasse','')!==x.dataset.k;_set('klasse',x.dataset.k);location.hash='home';if(neu)location.reload();else route()});fit()}
 
 // ---------- Klassen-Look: Faultierklasse (Flo, Grün), Seepferdchenklasse (Gomi, Wasser), Robbenklasse (Ole, Meer) ----------
@@ -4744,7 +4753,8 @@ var qrcode = function() {
 
 // (MIT-Lizenz, qrcode-generator 2.0.4 von Kazuhiko Arase, nur für den QR-Code der Kopfrechenolympiade)
 
-// ---------- Kopfrechenolympiade (#olympia = Tafel, #olympia-<klasse> = QR-Code für die Kinder) ----------
+// ---------- Kopfrechenolympiade (#olympia = Tafel, #olympia-<klasse> oder #olympia-<lehrkraft>.<klasse> = QR-Code für die Kinder) ----------
+// k ist überall der Bereich aus olyKl() in cloud.js: jede Lehrkraft hat für jede Klasse eine eigene Bestenliste.
 // Kinder (QR-Code): nur die Olympiade, kein Weg zurück in die App (bleibt für diesen Tab gesperrt, sessionStorage).
 // Tafel (Treppchen auf der Startseite): Olympiade + QR-Code + Zurück-Knopf.
 // Bestenliste je Klasse im Worker der App (sperre/worker/olympia.js): unter /oly kann jeder lesen und ein Ergebnis eintragen, mehr nicht.
@@ -4783,12 +4793,12 @@ function olySetLocal(k,a){_set(olyLocalKey(k),a)}
 // Antwort des Servers oder {fehler}. weg:1 = wird auch später nicht angenommen, sonst lohnt ein neuer Versuch
 const olyRuf=(o,pfad='/oly',kopf={})=>fetch(OLY_SERVER+pfad,o?{method:'POST',headers:kopf,body:JSON.stringify(o)}:{}).then(async r=>{const j=await r.json();return r.ok?j:Object.assign({fehler:'Fehler'},j,{weg:r.status===400?1:0})}).catch(()=>({fehler:'Keine Verbindung.',weg:0}));
 const olySende=(k,e)=>olyRuf({kl:k,kat:e.kat,n:e.n,p:e.p,t:e.t||''});
-let olyCloud='aus';
+let olyCloud='aus',olyKidDa=false;
 const olyNimm=(k,l)=>{olyCloud='ok';const a=l.map(e=>Object.assign({},e,{key:e.k,sent:1})).concat(olyLocal(k).filter(e=>!e.sent));olySetLocal(k,a);return a};
 // liefert alle Einträge [{key,kat,n,p,d,t}] der Klasse. Der Server ist maßgeblich, was offline gespeichert wurde, wird nachgeschickt
 async function olyLoad(k){
   for(const e of olyLocal(k).filter(e=>!e.sent)){const r=await olySende(k,e);if(r.fehler&&!r.weg)break;olySetLocal(k,olyLocal(k).filter(x=>x.key!==e.key))}
-  const r=await olyRuf(null,'/oly?kl='+k);if(r.fehler){olyCloud='fehler';return olyLocal(k)}
+  const r=await olyRuf(null,'/oly?kl='+k);if(r.fehler){olyCloud='fehler';return olyLocal(k)}if(OLY_KID)olyKidName=r.n||'';olyKidDa=true;
   return olyNimm(k,r.l)}
 // Ergebnis eintragen: {best} = steht schon besser da, sonst {e,l}. Je Name und Disziplin hebt der Server nur das beste auf
 async function olySave(k,kat,n,p,t){const e={kat,n,p,t:t||''},r=await olySende(k,e);
@@ -4817,12 +4827,12 @@ const OLY_PODEST=`<svg class="olypod" viewBox="0 0 120 80" aria-hidden="true"><r
 let olyState=null;
 function showOlympia(k,kid){
   stopTimers();
-  const K=KLASSEN.find(x=>x.id===k)||klasse()||KLASSEN[0];k=K.id;
+  let K=klasse()||KLASSEN[0];
   let el=$('#oly');if(!el){el=document.createElement('div');el.id='oly';document.body.appendChild(el)}
   document.body.classList.add('olyon');
   const S=olyState={k,kid,kat:'mal',list:olyLocal(k),admin:'',ask:null,pw:false,pwErr:'',screen:'start',hl:null,res:null,timer:null,saved:false,msg:''};
   const G=kid&&OLY_GAST&&OLY_GAESTE[k]?OLY_GAESTE[k]:null;   // Gastkind (Partnerklasse)
-  const titel=G?`Kopfrechenolympiade: ${G.n} gegen ${K.n}`:`Kopfrechenolympiade der ${K.n}`;
+  const titel=()=>{K=klasse()||K;return G?`Kopfrechenolympiade: ${G.n} gegen ${K.n}`:kid&&rekLk()&&!olyKidDa?'Kopfrechenolympiade':`Kopfrechenolympiade der ${K.n}`};   // Fachklasse: Name erst nach der Antwort des Servers
   const tico=e=>OLY_GAESTE[k]?(e.t&&e.t===OLY_GAESTE[k].id?OLY_GAESTE[k].i:K.i)+' ':'';
   const top10=kat=>{const seen=new Set();return olySort(S.list.filter(e=>e.kat===kat)).filter(e=>{const n=olyNK(e);if(seen.has(n))return false;seen.add(n);return true}).slice(0,10)};
   const rek=kat=>{const t=top10(kat)[0];return t?t.p:0};
@@ -4842,7 +4852,7 @@ function showOlympia(k,kid){
     const u=olyQrUrl(k)+'-'+g.id;return `<div class="olygast"><h3>${g.i} Partner-QR-Code für die ${g.n}</h3><div class="olygastin">${olyQrSvg(u)}<div><p>Wer hiermit hineinkommt, tritt gegen die ${K.n} an und bekommt in der Bestenliste einen ${g.i} vor den Namen. Eure Kinder haben ${K.i}.</p><p class="olyurl">${esc(u)}</p><p><button class="olybtn sm" data-a="gastcopy">Link kopieren</button> <button class="olybtn hell sm" data-a="gastzu">Ausblenden</button></p>${S.copied?'<p class="olyok">Link kopiert.</p>':''}${olyQrOk(u)?'':'<p class="olyhint">Achtung: Erst unter ⚙ Einstellungen die Internetadresse der App eintragen, sonst klappt der Code nicht.</p>'}</div></div></div>`};
   const pwBox=()=>!S.pw?'':`<div class="olypw"><label>Admin-Passwort: <input type="password" id="olypwin" autocomplete="off"></label> <button class="olybtn sm" data-a="pwok">OK</button> <button class="olybtn sm hell" data-a="pwab">Abbrechen</button>${S.pwErr?`<p class="olyfehl">${esc(S.pwErr)}</p>`:''}<p class="olyhint">Es ist dasselbe Passwort wie im <a href="${OLY_SERVER}/admin" target="_blank" rel="noopener">Admin-Bereich</a>. Dort legst du es auch fest.</p></div>`;
   const qrPanel=()=>{const u=olyQrUrl(k);return `<aside class="olyqrbox"><h3>Scannt mich!</h3>${olyQrSvg(u)}<p class="olyurl">${esc(u)}</p>${olyQrOk(u)?'':'<p class="olyhint">Achtung: Diese Adresse klappt nur hier, nicht auf den Tablets der Kinder. Bitte unter ⚙ Einstellungen die Internetadresse der App eintragen (die GitHub-Pages-Adresse).</p>'}</aside>`};
-  const head=()=>`<header class="olyhd">${kid?'':'<button class="olybtn hell sm" data-a="zurueck">◀ zur App</button>'}<span class="olylogo">${OLY_PODEST}</span><h1>${titel}</h1>${gear()}</header>`;
+  const head=()=>`<header class="olyhd">${kid?'':'<button class="olybtn hell sm" data-a="zurueck">◀ zur App</button>'}<span class="olylogo">${OLY_PODEST}</span><h1>${titel()}</h1>${gear()}</header>`;
   const status=()=>olyCloud==='fehler'?'<p class="olyhint">Keine Verbindung zur Bestenliste. Rekorde werden erst einmal nur auf diesem Gerät gespeichert.</p>':'';
 
   const draw=()=>{clearTimeout(S.timer);const kc=olyKat(S.kat);
