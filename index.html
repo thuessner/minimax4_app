@@ -1288,7 +1288,7 @@ function backOf(h){{const d=h.match(/^druck-(.+)-(\d+|w)-\d(?:-[smt])?$/);if(d)r
 let suchZiel=null;   // aus der Suche geöffnet: Zurück führt wieder zur Suche
 function setBack(h){const b=$('#back');if(!b)return;if(h!==suchZiel&&h!=='suche')suchZiel=null;const r=h===suchZiel?['suche','◀ Suche']:h==='suche'?istHandy()?['home','◀ Startseite']:null:backOf(h);b.hidden=!r;if(r){b.textContent=r[1];b.onclick=()=>{location.hash=r[0]}}}
 function route(){
-  stopTimers();side('');
+  stopTimers();side('');if(typeof druckWeg==='function')druckWeg();
   const h=decodeURIComponent(location.hash.slice(1))||'home';let m;
   if(OLY_KID) return showOlympia(OLY_KID,true);
   if(h==='olympia'&&klasse()) return showOlympia(olyKl(),false);
