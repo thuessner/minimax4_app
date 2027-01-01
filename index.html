@@ -1341,14 +1341,14 @@ const karte=k=>`<div class="tw"><div class="kk ${k.soon?'soon':''} ${k.sel?'sel'
 function showHeft(id){
   const hf=HEFTE.find(x=>x.id===id);view('heft');setHeftColor(hf.farbe);crumb(hf.titel);
   say(hf.say||'Welches Thema nehmen wir heute? Sucht euch eine Kachel aus!');
-  const n=hf.themen.length,cols=n>12?4:n===4?2:3;
+  const n=hf.themen.length,cols=n>12?5:n>9?4:n===4?2:3;
   const b=board();
-  b.innerHTML=`<h2>${hf.titel}</h2><div class="tiles ${n>12?'many vmany':n>9?'many':''}" style="--cols:${cols}">${hf.themen.map(t=>{const ok=!!TOPICS[t.id];
+  b.innerHTML=`<h2>${hf.titel}</h2><div class="tiles themen ${n>12?'vmany':''}" style="--cols:${cols}">${hf.themen.map(t=>{const ok=!!TOPICS[t.id];
    const w=ok&&TOPICS[t.id+'-wdh'];const te=[t.training?`Training ${t.training}`:'',t.extra?`Extra ${t.extra}`:''].filter(Boolean).join(' · ');const ws=[t.training,t.extra].filter(Boolean);const wte=ws.length?`S. ${ws.join('/')}`:'';
    const sub=t.zusatz||'';const bs=[t.seiten?'S. '+t.seiten:'',w?'':te].filter(Boolean).join(' · ');
    const tgt=ok?(TOPICS[t.id].parts?`u-${t.id}`:`t-${t.id}-0`):'';
    const T=TOPICS[t.id],dw=w&&T.parts&&T.parts.some(x=>x.masse||x.quiz)&&typeof showDruck==='function';
-   return karte({c:hf.farbe,soon:!ok,go:tgt,t:t.titel,s:sub,l:bs,wdh:w?`<button class="kk-w" data-go="t-${t.id}-wdh-0" title="Wiederholung">${n>12?'Wdh.':'Wiederholung'}${wte?' '+wte:''}</button>`:'',f:[
+   return karte({c:hf.farbe,soon:!ok,bild:T&&T.bild,go:tgt,t:t.titel,s:sub,l:bs,wdh:w?`<button class="kk-w" data-go="t-${t.id}-wdh-0" title="Wiederholung">Wiederholung${wte?'<br>'+wte:''}</button>`:'',f:[
      ok&&ANALOG[t.id]&&['klassenspiel-'+t.id,`Klassenspiel ohne Tafel: ${ANALOG[t.id].t}`,KARTEN],dw&&[`druck-${t.id}-w-1`,'5 Wiederholungsblätter zum Ausdrucken',DRUCKER],ok&&T.game&&['spiel-'+t.id,'Spiel starten',SPIELEN]]})}).join('')}</div>`;
   bindGo(b);fit();
 }
