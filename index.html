@@ -1337,7 +1337,15 @@ function showHome(){
 const FELD=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
 const SPIELEN=FELD('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),DRUCKER=FELD('<path d="M7 8V3.5h10V8M7 17H4.5a1 1 0 0 1-1-1V9.5A1.5 1.5 0 0 1 5 8h14a1.5 1.5 0 0 1 1.5 1.5V16a1 1 0 0 1-1 1H17M7 14h10v6.5H7z"/>'),
   KARTEN=FELD('<rect x="3.5" y="6.5" width="10" height="14" rx="2"/><path d="M8 3.6l9.3-.1a2 2 0 0 1 2 2V17"/><path d="M8.5 11l1.8 2.5-1.8 2.5-1.8-2.5z" fill="currentColor"/>');
-const karte=k=>`<div class="tw"><div class="kk ${k.soon?'soon':''} ${k.sel?'sel':''} ${k.cls||''}" style="--tc:${k.c}"><button class="kk-h" ${k.attr||(k.soon?'':`data-go="${k.go}"`)}><span class="kk-t"><b>${nb(k.t)}</b>${k.s?`<span class="kk-s">${nb(k.s)}</span>`:''}</span>${k.bild?`<i class="pic">${k.bild}</i>`:''}</button>${k.hk||''}${k.wdh||''}<div class="kk-f"><em class="bseite">${nb(k.l||'')}</em>${(k.f||[]).filter(Boolean).map(f=>f[0]?`<button class="kk-x" data-go="${f[0]}" title="${f[1]}" aria-label="${f[1]}">${f[2]}</button>`:`<i class="kk-x">${f[2]}</i>`).join('')}</div></div></div>`;
+// Seitenschild: Text oder {t:Text,h:Langform,go:Ziel}; anklickbar, wenn die Buchseiten da sind
+const seitenChip=x=>x.go?`<button class="kk-b bseite" data-go="${x.go}" title="${x.h} öffnen">${nb(x.t)}</button>`:`<em class="kk-b${x.h?' bseite':''}"${x.h?` title="${x.h}"`:''}>${nb(x.t||x)}</em>`;
+const buchAuf=()=>typeof buchDort!=='undefined'&&buchDort&&OPT.buch;
+// Seiten zu einem Thema (k: zu einer Kachel): Buchseite und, wo es eine gibt, die Seite im Arbeitsheft (aus blaetter_daten.js)
+function seitenZu(tid,s,k){const hf=heftOf(tid),l=[],auf=buchAuf();if(s){const n=(String(s).match(/\d+/)||[])[0];l.push({t:'S. '+s,h:'Buch, Seite '+s,go:auf&&n&&!hf.extra?`buch-${hf.id}-${n}`:''})}
+  if(typeof BLAETTER==='undefined')return l;const A=BLAETTER.b.filter(x=>x.d==='ah');let a=A.filter(x=>x.th[0]&&x.th[0].split('#')[0]===tid);if(k!=null){const e=A.filter(x=>x.th.includes(tid+'#'+k));a=e.length?e:a.length<3?a:[]}
+  const n=a.map(x=>x.s).sort((x,y)=>x-y);if(!n.length)return l;const sp=n.reduce((r,x)=>{const q=r[r.length-1];if(q&&q[1]===x-1)q[1]=x;else r.push([x,x]);return r},[]).map(q=>q[0]===q[1]?q[0]:q[0]+'–'+q[1]).join(', ');
+  l.push({t:'AH '+sp,h:'Arbeitsheft, Seite '+sp,go:auf?'buch-ah-'+n[0]:''});return l}
+const karte=k=>`<div class="tw"><div class="kk ${k.soon?'soon':''} ${k.sel?'sel':''} ${k.cls||''}" style="--tc:${k.c}"><button class="kk-h" ${k.attr||(k.soon?'':`data-go="${k.go}"`)}><span class="kk-t"><b>${nb(k.t)}</b>${k.s?`<span class="kk-s">${nb(k.s)}</span>`:''}</span>${k.bild?`<i class="pic">${k.bild}</i>`:''}</button>${k.hk||''}${k.wdh||''}<div class="kk-f"><div class="kk-c">${[].concat(k.l||[]).map(seitenChip).join('')}</div>${(k.f||[]).filter(Boolean).map(f=>f[0]?`<button class="kk-x${f[2]===SPIELEN?' sp':''}" data-go="${f[0]}" title="${f[1]}" aria-label="${f[1]}">${f[2]}</button>`:`<i class="kk-x${f[2]===SPIELEN?' sp':''}">${f[2]}</i>`).join('')}</div></div></div>`;
 function showHeft(id){
   const hf=HEFTE.find(x=>x.id===id);view('heft');setHeftColor(hf.farbe);crumb(hf.titel);
   say(hf.say||'Welches Thema nehmen wir heute? Sucht euch eine Kachel aus!');
@@ -1348,7 +1356,7 @@ function showHeft(id){
    const sub=t.zusatz||'';const bs=[t.seiten?'S. '+t.seiten:'',w?'':te].filter(Boolean).join(' · ');
    const tgt=ok?(TOPICS[t.id].parts?`u-${t.id}`:`t-${t.id}-0`):'';
    const T=TOPICS[t.id],dw=w&&T.parts&&T.parts.some(x=>x.masse||x.quiz)&&typeof showDruck==='function';
-   return karte({c:hf.farbe,soon:!ok,bild:T&&T.bild,go:tgt,t:t.titel,s:sub,l:bs,wdh:w?`<button class="kk-w" data-go="t-${t.id}-wdh-0" title="Wiederholung">Wiederholung${wte?'<br>'+wte:''}</button>`:'',f:[
+   return karte({c:hf.farbe,soon:!ok,bild:T&&T.bild,go:tgt,t:t.titel,s:sub,l:ok?seitenZu(t.id,t.seiten):bs,wdh:w?`<button class="kk-w" data-go="t-${t.id}-wdh-0" title="Wiederholung">Wiederholung${wte?'<br>'+wte:''}</button>`:'',f:[
      ok&&ANALOG[t.id]&&['klassenspiel-'+t.id,`Klassenspiel ohne Tafel: ${ANALOG[t.id].t}`,KARTEN],dw&&[`druck-${t.id}-w-1`,'5 Wiederholungsblätter zum Ausdrucken',DRUCKER],ok&&T.game&&['spiel-'+t.id,'Spiel starten',SPIELEN]]})}).join('')}</div>`;
   bindGo(b);fit();
 }
@@ -1362,7 +1370,7 @@ function showParts(tid,pick){const t=TOPICS[tid],hf=heftOf(tid);cur={t:null,i:0}
     say(pick?'Hakt die Kacheln an, zu denen Aufgaben auf das Arbeitsblatt sollen. Dann auf „Weiter“.':((t.slides[0]&&t.slides[0].say)||'Was üben wir heute? Sucht euch eine Kachel aus.'));
     b.innerHTML=`<div class="phd"><button class="btn sm" data-go="heft-${hf.id}">◀ Heft</button><h2>${nb(t.titel)}</h2>${t.seiten?`<span class="tchip">Seite ${t.seiten}</span>`:''}</div>
     ${pick?`<div class="pickbar"><span>📝 Welche Kacheln sollen aufs Arbeitsblatt?</span><button class="btn sm" data-p="alle">Alle</button><button class="btn sm" data-p="keine">Keine</button><button class="btn sm" data-p="ab">Abbrechen</button><button class="btn sm main" data-p="ok" ${sel.length?'':'disabled'}>Weiter ▶ (${sel.length})</button></div>`:''}
-    <div class="tiles ${pick?'picking':''}" style="--cols:${n>6?4:n===4&&hf.extra?2:3}">${t.parts.map((p,i)=>karte({c:hf.farbe,sel:pick&&sel.includes(i),attr:pick?`data-i="${i}"`:'',go:`t-${tid}-${p.slides[0]}`,t:p.titel.replace(/ -/g,' ‑'),s:p.sub,bild:p.icon,hk:pick?`<span class="hk">${sel.includes(i)?'✓':''}</span>`:'',l:p.seite||t.seiten?`S. ${p.seite||t.seiten}`:'',f:pick?[]:[
+    <div class="tiles ${pick?'picking':''}" style="--cols:${n>6?4:n===4&&hf.extra?2:3}">${t.parts.map((p,i)=>karte({c:hf.farbe,sel:pick&&sel.includes(i),attr:pick?`data-i="${i}"`:'',go:`t-${tid}-${p.slides[0]}`,t:p.titel.replace(/ -/g,' ‑'),s:p.sub,bild:p.icon,hk:pick?`<span class="hk">${sel.includes(i)?'✓':''}</span>`:'',l:seitenZu(tid,p.seite||t.seiten,i),f:pick?[]:[
       (p.masse||p.quiz)&&typeof showDruck==='function'&&[`druck-${tid}-${i}-1`,'5 Arbeitsblätter zum Ausdrucken',DRUCKER],p.game&&['spiel-'+p.game,'Spiel starten',SPIELEN]]})).join('')}</div>`;
     side(`<div class="sidet">${t.quizIdx!==undefined?`<button class="stile" data-go="t-${tid}-${t.quizIdx}">❓ <b>Quiz für alle</b></button>`:''}${typeof showDruck==='function'&&t.parts.some(x=>x.masse||x.quiz)?`<button class="stile sdruck" data-go="druck-${tid}-${t.parts.findIndex(x=>x.masse||x.quiz)}-1">🖨 <b>Arbeitsblätter</b></button>`:''}${blZahl(tid)?`<button class="stile sdruck" data-go="blaetter-zu-${tid}">📚 <b>Fertige Blätter (${blZahl(tid)})</b></button>`:''}<button class="stile ${pick?'on':''} sklein" data-a="abw">📝 selbst erstellen</button></div>`);
     bindGo(b);bindGo($('#side'));
