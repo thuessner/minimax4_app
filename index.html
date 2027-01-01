@@ -890,7 +890,6 @@ body.m .tiles.vmany .achip{transform:translate(5px,-5px) scale(.82);transform-or
 .azl li{display:flex;gap:12px;align-items:center;padding:7px 4px;border-bottom:1px solid #dfe6e1;font-size:clamp(17px,1.5vw,24px)}.azl li span{flex:1}.azl li em{font-style:normal;opacity:.75}
 
 /* Datum in Zahlen, der Monat steht in Worten unter seiner Zahl */
-.hdatum{padding-bottom:.62em}.hdatum span{display:inline-block;position:relative}.hdatum small{position:absolute;left:50%;top:92%;transform:translateX(-50%);font-size:.6em;line-height:1;white-space:nowrap}
 
 /* ===== Handy-Ansicht (body.h, handy.js) ===== Die Seite rollt, alles steht untereinander, das Hauptmenü ist unten. */
 #hbar{display:none}
@@ -1332,7 +1331,7 @@ function showHome(){
   b.innerHTML=`<div class="homehd"><div><h1>Mathe mit den Faultieren</h1><p class="sub">An der Tafel – ganz in Ruhe</p></div><div class="duo">${klasse()&&klasse().id!=='faultier'?FIG.flo:''}${FIG.mini}${FIG.max}</div></div>
   <div class="tiles" style="--cols:2">${HEFTE.filter(h=>!h.extra).map(hf=>{const n=hf.themen.length,f=hf.themen.filter(t=>TOPICS[t.id]).length;
    return `<div class="tw"><button class="tile big" style="--tc:${hf.farbe}" data-go="heft-${hf.id}"><b>${hf.titel}</b><span>${n} Themen · ${f} fertig</span></button></div>`}).join('')}</div>`;
-  bindGo(b);side(`<button class="olyside" data-go="olympia" title="Kopfrechenolympiade">${OLY_PODEST}<b>Kopfrechen&shy;olympiade</b></button><button class="olyside kxside" data-go="kiste" title="Spielekiste"><i>🎲</i><b>Spielekiste</b></button>${XKNOPF()}${BUCHBOX()}`);bindGo($('#side'));fit();
+  bindGo(b);side(`<button class="olyside" data-go="olympia" title="Kopfrechenolympiade">${OLY_PODEST}<b>Kopfrechen&shy;olympiade</b></button><button class="olyside kxside" data-go="kiste" title="Spielekiste"><i>🎲</i><b>Spielekiste</b></button>${XKNOPF()}${GLASKNOPF()}${BUCHBOX()}`);bindGo($('#side'));fit();
 }
 function showHeft(id){
   const hf=HEFTE.find(x=>x.id===id);view('heft');setHeftColor(hf.farbe);crumb(hf.titel);
@@ -2371,9 +2370,9 @@ function merkeOrt(h){const m=h.match(/^(?:u|t|spiel)-(.+?)(?:-\d+)?$/);if(!m)ret
 function homeModern(){view('home');setHeftColor();crumb('');
   say('Hallo, '+kname()+'! Ich bin <b>Flo</b>. Mini und Max rechnen heute mit uns. Wählt ein Heft aus.');
   const b=board(),h=new Date().getHours(),z=OPT.weiter&&zuletzt();
-  b.innerHTML=`<div class="hgruss"><div><h1>${h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend'}, ${kname()}!</h1><div class="hzeile"><p class="sub hdatum">${(d=>`${d.toLocaleDateString('de-DE',{weekday:'long'})}, ${String(d.getDate()).padStart(2,'0')}.<span>${String(d.getMonth()+1).padStart(2,'0')}.<small>${d.toLocaleDateString('de-DE',{month:'long'})}</small></span>${d.getFullYear()}`)(new Date())}</p>${z?`<button class="btn hweiter" data-go="${z.h}">▶ Weiter mit: ${nb(TOPICS[z.t].titel)}</button>`:''}${OPT.glas&&glasDa()?`<button class="btn hweiter hglas" data-go="sternenglas">⭐ Sternenglas${glasZahl()===null?'':': '+glasZahl()+' von 25'}</button>`:''}</div></div><div class="duo">${FIG.mini}${FIG.max}</div></div>
+  b.innerHTML=`<div class="hgruss"><div><h1>${h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend'}, ${kname()}!</h1>${z?`<div class="hzeile"><button class="btn hweiter" data-go="${z.h}">▶ Weiter mit: ${nb(TOPICS[z.t].titel)}</button></div>`:''}</div><div class="duo">${FIG.mini}${FIG.max}</div></div>
    <div class="tiles hefte" style="--cols:2">${HEFTE.filter(h=>!h.extra).map(f=>`<div class="tw"><button class="tile big cover" style="--tc:${f.farbe}" data-go="heft-${f.id}">${HEFTBILD(f.id)}<b>${f.titel}</b><span>${f.themen.length} Themen</span></button></div>`).join('')}</div>`;
-  bindGo(b);side((OPT.olymp?`<button class="olyside" data-go="olympia" title="Kopfrechenolympiade">${OLY_PODEST}<b>Kopfrechen&shy;olympiade</b></button>`:'')+(OPT.kiste?`<button class="olyside kxside" data-go="kiste" title="Spielekiste"><i>🎲</i><b>Spielekiste</b></button>`:'')+(OPT.knobel?XKNOPF():'')+BUCHBOX());bindGo($('#side'));fit()}
+  bindGo(b);side((OPT.olymp?`<button class="olyside" data-go="olympia" title="Kopfrechenolympiade">${OLY_PODEST}<b>Kopfrechen&shy;olympiade</b></button>`:'')+(OPT.kiste?`<button class="olyside kxside" data-go="kiste" title="Spielekiste"><i>🎲</i><b>Spielekiste</b></button>`:'')+(OPT.knobel?XKNOPF():'')+GLASKNOPF()+BUCHBOX());bindGo($('#side'));fit()}
 
 // ----- Töne (WebAudio, ohne Dateien) -----
 let tonCtx=null,tonZeit=0;
