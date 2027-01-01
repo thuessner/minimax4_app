@@ -1340,8 +1340,6 @@ function showHome(){
 const FELD=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${p}</svg>`;
 const SPIELEN=FELD('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),DRUCKER=FELD('<path d="M7 8V3.5h10V8M7 17H4.5a1 1 0 0 1-1-1V9.5A1.5 1.5 0 0 1 5 8h14a1.5 1.5 0 0 1 1.5 1.5V16a1 1 0 0 1-1 1H17M7 14h10v6.5H7z"/>'),
   KARTEN=FELD('<rect x="3.5" y="6.5" width="10" height="14" rx="2"/><path d="M8 3.6l9.3-.1a2 2 0 0 1 2 2V17"/><path d="M8.5 11l1.8 2.5-1.8 2.5-1.8-2.5z" fill="currentColor"/>');
-// Wiederholung: Kreispfeil, darunter die Buchseite (s: z. B. „14/15“)
-const WDHRING=s=>`<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><g${s?'':' transform="translate(-9 -4) scale(1.45)"'}><path d="M26.3 10.2A7.4 7.4 0 1 0 27.4 14.6"/><path d="M27.2 5.4v5.2H22"/></g>${s?`<text x="20" y="33.2" text-anchor="middle" font-size="${s.length>4?10.8:12}" font-weight="700" fill="currentColor" stroke="none">${s}</text>`:''}</svg>`;
 // Seitenschild: Text oder {t:Text,h:Langform,go:Ziel}; anklickbar, wenn die Buchseiten da sind
 const seitenChip=x=>x.go?`<button class="kk-b bseite" data-go="${x.go}" title="${x.h} öffnen">${nb(x.t)}</button>`:`<em class="kk-b${x.h?' bseite':''}"${x.h?` title="${x.h}"`:''}>${nb(x.t||x)}</em>`;
 const buchAuf=()=>typeof buchDort!=='undefined'&&buchDort&&OPT.buch;
@@ -1361,7 +1359,7 @@ function showHeft(id){
    const sub=t.zusatz||'';const bs=[t.seiten?'S. '+t.seiten:'',w?'':te].filter(Boolean).join(' · ');
    const tgt=ok?(TOPICS[t.id].parts?`u-${t.id}`:`t-${t.id}-0`):'';
    const T=TOPICS[t.id],dw=w&&T.parts&&T.parts.some(x=>x.masse||x.quiz)&&typeof showDruck==='function';
-   return karte({c:hf.farbe,soon:!ok,bild:T&&T.bild,go:tgt,t:t.titel,s:sub,l:ok?seitenZu(t.id,t.seiten):bs,wdh:w?`<button class="kk-w" data-go="t-${t.id}-wdh-0" title="Wiederholung${wte?', '+wte:''}">${WDHRING(String(wte||'').replace(/^S\.\s*/,''))}</button>`:'',f:[
+   return karte({c:hf.farbe,soon:!ok,bild:T&&T.bild,go:tgt,t:t.titel,s:sub,l:ok?seitenZu(t.id,t.seiten):bs,wdh:w?`<button class="kk-w" data-go="t-${t.id}-wdh-0" title="Wiederholung${wte?', '+wte:''}">Wiederholung${wte?`<b>${nb(wte)}</b>`:''}</button>`:'',f:[
      ok&&ANALOG[t.id]&&['klassenspiel-'+t.id,`Klassenspiel ohne Tafel: ${ANALOG[t.id].t}`,KARTEN],dw&&[`druck-${t.id}-w-1`,'5 Wiederholungsblätter zum Ausdrucken',DRUCKER],ok&&T.game&&['spiel-'+t.id,'Spiel starten',SPIELEN]]})}).join('')}</div>`;
   bindGo(b);fit();
 }
